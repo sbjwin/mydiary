@@ -56,9 +56,9 @@
 `ios-release.yml`은 **Apple 유료 개발자 계정($99/년) 및 별도 인증서 Secret 없이도** 무료로 iOS `.ipa`를 자동 빌드·배포하도록 구성되어 있습니다.
 
 * **동작 방식**:
-  * **`main` 브랜치 커밋/푸시**: 무료 미서명 `MyDiary-vX.Y.Z-unsigned.ipa`를 빌드하여 GitHub Actions Workflow Artifact로 업로드하며, 현재 버전 태그(`vX.Y.Z`)의 GitHub Release가 이미 존재하면 해당 릴리즈에도 자동 첨부합니다.
-  * **버전 태그(`v*.*.*`) 푸시**: 공식 GitHub Release 생성(또는 업데이트)과 동시에 `MyDiary-vX.Y.Z-unsigned.ipa`를 자동 첨부합니다.
-  * **수동 실행(`workflow_dispatch`)**: 원하는 릴리즈 태그명(`release_version`)과 릴리즈 첨부 여부(`publish_to_release`)를 지정해 언제든 빌드할 수 있습니다.
+  * **버전 태그(`v*.*.*`) 푸시 (`android-release.yml`과 동일)**: Android 서명 APK와 함께 공식 GitHub Release에 무료 미서명 `MyDiary-vX.Y.Z-unsigned.ipa`가 동시 빌드·첨부됩니다.
+  * **수동 실행(`workflow_dispatch`)**: 원하는 릴리즈 태그명(`release_version`)과 릴리즈 첨부 여부(`publish_to_release`)를 지정해 태그 없이도 언제든 테스트 빌드할 수 있습니다.
+  * *(참고: 일반 `main` 푸시 시에는 `Code Quality Check`만 빠르게 실행되어 일상 커밋 시 불필요한 빌드를 방지합니다.)*
 * **아이폰 설치 방법 (무료 사이드로딩)**:
   * GitHub Releases 또는 Actions Artifact에서 `MyDiary-vX.Y.Z-unsigned.ipa`를 다운로드한 뒤 **Sideloadly**, **AltStore**, **SideStore**를 통해 개인 무료 Apple ID로 재서명하여 기기에 설치합니다. (무료 계정 정책상 7일마다 갱신 필요)
 * **선택 환경 변수 & 향후 정식 서명 전환**:

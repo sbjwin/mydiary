@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-06: Android·iOS CI/CD 배포 트리거를 버전 태그(`v*.*.*`) 기반으로 통일 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **[.github/workflows/ios-release.yml](../.github/workflows/ios-release.yml)**: `on.push.branches: [main]` 트리거를 제거해 [android-release.yml](../.github/workflows/android-release.yml)과 동일하게 **버전 태그(`v*.*.*`) 푸시 및 수동 실행(`workflow_dispatch`)** 시에만 Android APK + iOS IPA가 1:1 쌍으로 동시 빌드·배포되도록 통일.
+  * **문서 동기화**: [docs/release-playbook.md](../docs/release-playbook.md) 및 [.agents/skills/mydiary-build-release/SKILL.md](../.agents/skills/mydiary-build-release/SKILL.md)의 트리거 정책을 태그 기반 통일 규격으로 갱신.
+
+---
+
 ## 2026-12-06: 도움말 시스템 6대 기능 화면 캡처 시각화 & 전체화면 확대 뷰어 구현 (by Antigravity)
 
 * **반영 내역 (What landed)**:

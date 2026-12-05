@@ -2,8 +2,6 @@ name: iOS Unsigned IPA Build & Publish
 
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*.*.*'
   workflow_dispatch:
@@ -188,8 +186,8 @@ jobs:
           draft: false
           prerelease: false
 
-      # 8-B. main 푸시 또는 수동 실행 시 기존 릴리즈 태그가 있으면 해당 릴리즈에 IPA 첨부
-      - name: Attach Unsigned IPA to Existing GitHub Release (Main / Manual)
+      # 8-B. 수동 실행 시 기존 릴리즈 태그가 있으면 해당 릴리즈에 IPA 첨부
+      - name: Attach Unsigned IPA to Existing GitHub Release (Manual Dispatch)
         uses: softprops/action-gh-release@v2
         if: "!startsWith(github.ref, 'refs/tags/') && env.PUBLISH_RELEASE == 'true'"
         with:
