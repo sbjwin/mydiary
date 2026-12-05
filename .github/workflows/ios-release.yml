@@ -29,11 +29,18 @@ permissions:
 jobs:
   build-unsigned-ipa:
     name: Build Unsigned iOS IPA
-    runs-on: macos-15
+    runs-on: macos-26
 
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
+
+      - name: Verify Xcode & Swift Toolchain
+        run: |
+          echo "Installed Xcode bundles:"
+          ls -d /Applications/Xcode*.app || true
+          xcodebuild -version
+          swift --version
 
       # 1. 런타임 환경 구성 (Node.js & Ruby / CocoaPods)
       - name: Setup Node.js 22
@@ -126,6 +133,8 @@ jobs:
       - name: Build Unsigned iOS IPA
         run: |
           set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/xcodebuild.log"
+          set +e
           xcodebuild archive \
             -workspace ios/mydiary.xcworkspace \
             -scheme mydiary \
@@ -142,7 +151,15 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=NO
+            AD_HOC_CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$LOG_FILE"
+          ARCHIVE_STATUS=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$ARCHIVE_STATUS" -ne 0 ]; then
+            echo "========== Xcode Archive Error Summary =========="
+            grep -E "error:|ARCHIVE FAILED|The following build commands failed|Build ExpoModulesJSI" -B 1 -A 3 "$LOG_FILE" | tail -n 80 || true
+            exit "$ARCHIVE_STATUS"
+          fi
 
           APP_PATH="$RUNNER_TEMP/mydiary.xcarchive/Products/Applications/mydiary.app"
           if [ ! -d "$APP_PATH" ]; then
@@ -159,7 +176,7 @@ jobs:
       - name: Cleanup Temporary Files
         if: always()
         run: |
-          rm -f .env ios/.xcode.env.local
+          rm -f .env ios/.xcode.env.local "$RUNNER_TEMP/xcodebuild.log"
 
       # 8-A. 공식 버전 태그 푸시 시 GitHub Release 생성/첨부
       - name: Publish Unsigned IPA to GitHub Release (Tag Push)

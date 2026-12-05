@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-05: iOS CI 러너 `macos-26` 전환(Swift 6.2 지원) 및 빌드 오류 요약 추가 (by Antigravity)
+
+* **원인 분석**:
+  * `node_modules/expo-modules-jsi/apple/Package.swift`가 `swift-tools-version: 6.2`를 요구하므로 기존 `macos-15`(Xcode 16 / Swift 6.0~6.1) 러너에서 `Build ExpoModulesJSI xcframework` 단계가 `exit code 65`로 실패함.
+* **반영 내역 (What landed)**:
+  * **[.github/workflows/ios-release.yml](../.github/workflows/ios-release.yml)**: 러너를 `macos-26`(Xcode 26 / Swift 6.2+)으로 전환하고 `Verify Xcode & Swift Toolchain` 단계 및 `xcodebuild archive` 실패 시 핵심 `error:` 라인 80줄 자동 요약 출력 추가.
+  * **[docs/release-playbook.md](../docs/release-playbook.md)**: iOS CI 러너 규격을 `macos-26`(Xcode 26 / Swift 6.2+) 기준으로 갱신.
+
+---
+
 ## 2026-12-05: iOS Podfile `GoogleUtilities`·`RecaptchaInterop` 모듈 헤더 활성화 (by Antigravity)
 
 * **원인 분석**:

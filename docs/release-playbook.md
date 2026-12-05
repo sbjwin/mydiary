@@ -49,7 +49,7 @@
    ```
 5. **결과 확인**:
    * Android: GitHub Actions의 `android-release.yml`이 실행되어 서명된 릴리즈 APK를 자동 빌드하고 [GitHub Releases](https://github.com/sbjwin/mydiary/releases)에 등록합니다.
-   * iOS: GitHub Actions의 `ios-release.yml`(`macos-15`)이 실행되어 무료 미서명 `MyDiary-vX.Y.Z-unsigned.ipa`를 자동 빌드하고 GitHub Releases 및 Workflow Artifact로 배포합니다.
+   * iOS: GitHub Actions의 `ios-release.yml`(`macos-26`, Xcode 26 / Swift 6.2+)이 실행되어 무료 미서명 `MyDiary-vX.Y.Z-unsigned.ipa`를 자동 빌드하고 GitHub Releases 및 Workflow Artifact로 배포합니다.
 
 ---
 
