@@ -12,9 +12,12 @@
 
 ## 📱 최신 정식 버전 다운로드
 
-최신 정규 릴리즈 APK는 아래 링크의 GitHub Releases 페이지에서 즉시 다운로드하여 안드로이드 기기에 설치하실 수 있습니다.
+최신 정규 릴리즈 Android APK 및 iOS 무료 미서명 IPA(`MyDiary-v2.7.0-unsigned.ipa`)는 아래 링크의 GitHub Releases 페이지에서 다운로드하실 수 있습니다.
 
 👉 **[GitHub Releases에서 최신 MyDiary 다운로드](https://github.com/sbjwin/mydiary/releases)**
+
+* **Android**: `.apk` 파일을 다운로드하여 바로 설치할 수 있습니다.
+* **iOS (무료 미서명 IPA 사이드로딩)**: Apple 유료 개발자 계정 없이 **Sideloadly**, **AltStore**, **SideStore** 등을 이용해 개인 무료 Apple ID로 재서명하여 아이폰에 설치할 수 있습니다. *(무료 Apple ID 특성상 7일마다 재서명/갱신이 필요합니다.)*
 
 ---
 

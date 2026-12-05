@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-05: iOS 무료 미서명 IPA 전용 CI/CD 최적화 및 설치 가이드 반영 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **[.github/workflows/ios-release.yml](../.github/workflows/ios-release.yml) 무료 미서명 전용 최적화**:
+    * `main` 브랜치 push, 버전 태그(`v*.*.*`) push, 수동 실행(`workflow_dispatch`)을 지원하고 유료 인증서/Keychain/TestFlight 분기를 제거하여 간결한 **무료 미서명 `.ipa` 전용 파이프라인**으로 재구성.
+    * `ios/.xcode.env.local`에 `NODE_BINARY`를 명시하고 `xcodebuild archive`에 `-sdk iphoneos`, `ONLY_ACTIVE_ARCH=NO`, `DEVELOPMENT_TEAM=""`, `PROVISIONING_PROFILE_SPECIFIER=""`, `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`, `AD_HOC_CODE_SIGNING_ALLOWED=NO`를 적용.
+    * `main` push 또는 수동 실행 시 원격에 해당 버전 태그(`v2.7.0`)가 이미 존재하면 기존 GitHub Release에 `MyDiary-v2.7.0-unsigned.ipa`를 자동 첨부하도록 구성.
+  * **[ios/Podfile](../ios/Podfile) 리소스 번들 서명 충돌 방지**:
+    * `post_install`에 `com.apple.product-type.bundle` 타겟의 `CODE_SIGNING_ALLOWED = 'NO'` 설정을 추가하여 Xcode 14~16 무료 미서명 아카이브 실패 방지.
+  * **문서 보강**: [README.md](../README.md) 및 [docs/release-playbook.md](../docs/release-playbook.md)에 Sideloadly / AltStore / SideStore를 통한 무료 미서명 `.ipa` 설치 가이드 추가.
+
+* **검증 수치 (Numbers)**:
+  * 올인원 품질 게이트 (`cmd /c npm run gate`): 100% 통과 (ESLint 0 errors/0 warnings, Jest 7개 스위트 41개 테스트 통과, 정밀 감사 100점/100점, 하드코딩 색상 0건)
+
+* **미해결 과제 (Still open)**:
+  * [docs/gaps.md](file:///d:/development/mydiary/docs/gaps.md)의 `[G1]`, `[G2]`, `[G4]`, `[G5]` 과제 대기 중.
+
+---
+
 ## 2026-12-05: iOS 자동 빌드·배포 CI/CD 워크플로우 구축 및 Xcode 프로젝트 설정 동기화 (by Antigravity)
 
 * **반영 내역 (What landed)**:

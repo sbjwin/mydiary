@@ -49,25 +49,20 @@
    ```
 5. **결과 확인**:
    * Android: GitHub Actions의 `android-release.yml`이 실행되어 서명된 릴리즈 APK를 자동 빌드하고 [GitHub Releases](https://github.com/sbjwin/mydiary/releases)에 등록합니다.
-   * iOS: GitHub Actions의 `ios-release.yml`(`macos-15`)이 동시에 실행되어 iOS `.ipa`를 자동 빌드하고 GitHub Releases 및 Workflow Artifact로 배포합니다.
+   * iOS: GitHub Actions의 `ios-release.yml`(`macos-15`)이 실행되어 무료 미서명 `MyDiary-vX.Y.Z-unsigned.ipa`를 자동 빌드하고 GitHub Releases 및 Workflow Artifact로 배포합니다.
 
 ---
 
-## 5. iOS CI/CD 자동 빌드 & TestFlight 배포 설정 (`ios-release.yml`)
+## 5. iOS 무료 미서명 CI/CD 자동 빌드 & 설치 안내 (`ios-release.yml`)
 
-`ios-release.yml`은 등록된 GitHub Secrets 유무에 따라 **미서명 모드**와 **정식 서명(+TestFlight) 모드**를 자동 분기합니다:
+`ios-release.yml`은 **Apple 유료 개발자 계정($99/년) 및 별도 인증서 Secret 없이도** 무료로 iOS `.ipa`를 자동 빌드·배포하도록 구성되어 있습니다.
 
-* **기본 모드 (인증서 미등록 시 - 무료)**:
-  * 추가 Secret 없이도 `MyDiary-vX.Y.Z-unsigned.ipa`를 자동 빌드하여 GitHub Releases/아티팩트에 업로드합니다(AltStore/Sideloadly 설치 및 iOS 네이티브 빌드 검증용).
-* **정식 서명 & TestFlight 자동 업로드 모드** (Apple Developer Program 등록 후 아래 GitHub Repository Secrets 추가 시 자동 활성화):
-
-| Secret 이름 | 용도 |
-|---|---|
-| `IOS_CERTIFICATE_BASE64` | Apple Distribution 인증서(`.p12`) Base64 인코딩 문자열 |
-| `IOS_CERTIFICATE_PASSWORD` | `.p12` 인증서 비밀번호 |
-| `IOS_PROVISIONING_PROFILE_BASE64` | App Store 또는 Ad-Hoc 프로비저닝 프로파일(`.mobileprovision`) Base64 |
-| `IOS_TEAM_ID` | Apple Developer 10자리 Team ID |
-| `APP_STORE_CONNECT_API_KEY_BASE64` | *(TestFlight 자동 업로드용 선택)* App Store Connect API Key(`.p8`) Base64 |
-| `APP_STORE_CONNECT_KEY_ID` | *(선택)* API Key ID |
-| `APP_STORE_CONNECT_ISSUER_ID` | *(선택)* API Issuer ID |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | *(선택)* iOS Google Sign-In 클라이언트 ID |
+* **동작 방식**:
+  * **`main` 브랜치 커밋/푸시**: 무료 미서명 `MyDiary-vX.Y.Z-unsigned.ipa`를 빌드하여 GitHub Actions Workflow Artifact로 업로드하며, 현재 버전 태그(`vX.Y.Z`)의 GitHub Release가 이미 존재하면 해당 릴리즈에도 자동 첨부합니다.
+  * **버전 태그(`v*.*.*`) 푸시**: 공식 GitHub Release 생성(또는 업데이트)과 동시에 `MyDiary-vX.Y.Z-unsigned.ipa`를 자동 첨부합니다.
+  * **수동 실행(`workflow_dispatch`)**: 원하는 릴리즈 태그명(`release_version`)과 릴리즈 첨부 여부(`publish_to_release`)를 지정해 언제든 빌드할 수 있습니다.
+* **아이폰 설치 방법 (무료 사이드로딩)**:
+  * GitHub Releases 또는 Actions Artifact에서 `MyDiary-vX.Y.Z-unsigned.ipa`를 다운로드한 뒤 **Sideloadly**, **AltStore**, **SideStore**를 통해 개인 무료 Apple ID로 재서명하여 기기에 설치합니다. (무료 계정 정책상 7일마다 갱신 필요)
+* **선택 환경 변수 & 향후 정식 서명 전환**:
+  * iOS Google Sign-In 사용 시 Repository Secret에 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`를 추가할 수 있습니다.
+  * 추후 Apple Developer Program 가입 후 정식 App Store / TestFlight 배포가 필요해지면 `xcodebuild -exportArchive` 및 App Store Connect API Key 단계를 추가해 전환할 수 있습니다.
