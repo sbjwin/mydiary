@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-06: 도움말 시스템 6대 기능 화면 캡처 시각화 & 전체화면 확대 뷰어 구현 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **고화질 화면 캡처 자동 생성 파이프라인 ([scripts/generate-guide-screenshots.js](../scripts/generate-guide-screenshots.js))**:
+    * Chrome/Edge 헤드리스(`--force-device-scale-factor=2`)로 `theme.js` 디자인 토큰·한글 UI·번호 콜아웃(`①②③④`)이 적용된 6종 화면 캡처([assets/guide/guide-1-home.png](../assets/guide/guide-1-home.png) ~ `guide-6-settings.png`, `880×1360` PNG) 자동 생성 및 육안 검수 완료.
+  * **앱 내 도움말 화면 고도화 ([src/screens/HelpScreen.js](../src/screens/HelpScreen.js))**:
+    * 상단 빠른 섹션 점프 칩 바, 6대 기능별 화면 캡처 프리뷰 카드, 캡처 번호와 1:1 매칭되는 단계별 설명(`steps`), 터치 시 전체화면 확대 뷰어 `Modal` 추가(하드코딩 색상 0건 및 다크 모드·태블릿 반응형 지원).
+  * **문서 & 테스트 보강**:
+    * GitHub/웹 열람용 시각 매뉴얼 [docs/user-guide.md](../docs/user-guide.md) 신설, [README.md](../README.md) 및 [docs/INDEX.md](../docs/INDEX.md) 링크 등록.
+    * [__tests__/HelpScreen.test.js](../__tests__/HelpScreen.test.js) 신설(6장 캡처 렌더링 및 확대 모달 열기/닫기 검증).
+
+---
+
 ## 2026-12-06: iOS 무료 미서명 CI/CD 빌드 성공 확인 및 4대 해법 하네스 내재화 (by Antigravity)
 
 * **CI/CD 빌드 성공 확인**:

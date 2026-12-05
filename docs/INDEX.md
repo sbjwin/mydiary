@@ -36,6 +36,7 @@ graph TD
 | **코드 표준** | 코딩 표준 & 제약조건 | [docs/coding-standards.md](file:///d:/development/mydiary/docs/coding-standards.md) | 순수 JS + @types, 변수명 일관성, 최소 침습적 수정(Minimal-Diff) |
 | **데이터** | DB 무결성 & 백업 | [docs/database-integrity.md](file:///d:/development/mydiary/docs/database-integrity.md) | AsyncStorage 스키마, 학생-일지 연쇄 삭제(Cascade Delete), 백업 JSON 호환 |
 | **디자인** | UI 디자인 시스템 | [docs/ui-design.md](file:///d:/development/mydiary/docs/ui-design.md) | `src/theme.js` 디자인 토큰, 색상 팔레트, 모달 및 터치 가이드라인 |
+| **사용 설명** | 시각 사용 가이드 (캡처 매뉴얼) | [docs/user-guide.md](file:///d:/development/mydiary/docs/user-guide.md) | 6대 핵심 기능 화면 캡처(`assets/guide/*.png`) 및 번호별 사용법 |
 | **UI 감사** | UI 정밀 점검 보고서 (2026-12-05) | [docs/ui-audit-2026-12-05.md](file:///d:/development/mydiary/docs/ui-audit-2026-12-05.md) | 2026 모바일 트렌드 적합성, UI 중복·모호성 전수 점검 및 3단계 고도화 계획 |
 | **의사결정** | 아키텍처 결정 기록 (ADR) | [docs/decisions.md](file:///d:/development/mydiary/docs/decisions.md) | 기술 스택 및 라이브러리 선정 이유, 보안 및 호환성 결정 히스토리 |
 | **플랫폼 연동**| 크로스플랫폼 동기화 | [docs/cross-platform-sync.md](file:///d:/development/mydiary/docs/cross-platform-sync.md) | 모바일(`mydiary`) ↔ 데스크톱(`mydiary-desktop`) 간 양방향 동기화 표준 |
