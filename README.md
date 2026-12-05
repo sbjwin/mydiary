@@ -1,6 +1,6 @@
-# MyDiary (내 일상 수업 다이어리) - v2.7.0
+# MyDiary (내 일상 수업 다이어리) - v2.7.1
 
-[![Release](https://img.shields.io/badge/Release-v2.7.0-blue.svg)](https://github.com/sbjwin/mydiary/releases)
+[![Release](https://img.shields.io/badge/Release-v2.7.1-blue.svg)](https://github.com/sbjwin/mydiary/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-green.svg)](#)
 [![React Native](https://img.shields.io/badge/React%20Native-0.86.0-61dafb.svg)](https://reactnative.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -12,7 +12,7 @@
 
 ## 📱 최신 정식 버전 다운로드
 
-최신 정규 릴리즈 Android APK 및 iOS 무료 미서명 IPA(`MyDiary-v2.7.0-unsigned.ipa`)는 아래 링크의 GitHub Releases 페이지에서 다운로드하실 수 있습니다.
+최신 정규 릴리즈 Android APK 및 iOS 무료 미서명 IPA(`MyDiary-v2.7.1-unsigned.ipa`)는 아래 링크의 GitHub Releases 페이지에서 다운로드하실 수 있습니다.
 
 👉 **[GitHub Releases에서 최신 MyDiary 다운로드](https://github.com/sbjwin/mydiary/releases)**  
 📖 **[화면 캡처로 보는 쉬운 사용 가이드 (docs/user-guide.md)](./docs/user-guide.md)**
@@ -22,9 +22,14 @@
 
 ---
 
-## 🌟 v2.7.0 주요 기능 및 특징
+## 🌟 v2.7.1 주요 기능 및 특징
 
-*   **5대 색상 프리셋 × 다크 모드 지원 및 2026 디자인 토큰 100% 정화 (신규 v2.7.0)**:
+*   **6대 기능 시각 사용 가이드 캡처 및 확대 뷰어 (신규 v2.7.1)**:
+    *   [도움말 > 앱 사용법] 및 [시각 사용 가이드(docs/user-guide.md)](./docs/user-guide.md)에 6대 핵심 화면 캡처와 번호 매칭 단계별 설명, 터치 전체화면 확대 뷰어 및 빠른 섹션 점프 칩을 추가했습니다.
+*   **Android · iOS (무료 미서명 IPA) 동시 CI/CD 배포 체계 구축 (신규 v2.7.1)**:
+    *   버전 태그(`v*.*.*`) 푸시 시 `macos-26` 러너에서 iOS 무료 미서명 `.ipa`와 Android 서명 `.apk`를 1:1 쌍으로 자동 빌드·배포합니다.
+
+*   **5대 색상 프리셋 × 다크 모드 지원 및 2026 디자인 토큰 100% 정화 (v2.7.0)**:
     *   [설정 > 화면 테마]에서 **시스템 설정 / 라이트 / 다크** 3단 외관 모드를 5가지 색상 프리셋과 자유롭게 조합할 수 있으며, 전 화면·컴포넌트·달력·모달에 하드코딩 색상 없이 즉시 반영됩니다.
     *   WCAG AA 기준을 충족하는 `placeholder` 명도 대비 토큰을 적용하고, UI 내 이모지를 `Feather` 벡터 아이콘으로 일원화했습니다.
 *   **UI 중복·모호성 전면 해소 및 비차단 토스트 피드백 (신규 v2.7.0)**:

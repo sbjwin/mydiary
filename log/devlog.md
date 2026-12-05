@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-06: v2.7.1 공식 패치 릴리즈 버전 동기화 및 Android·iOS 동시 태그 배포 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **버전 동기화 (`v2.7.1`, Android `versionCode: 12`, iOS `buildNumber: "12"`)**:
+    * [package.json](../package.json) & [package-lock.json](../package-lock.json): `"version": "2.7.1"`
+    * [app.json](../app.json): `"version": "2.7.1"`, `android.versionCode: 12`, `ios.buildNumber: "12"`
+    * [android/app/build.gradle](../android/app/build.gradle): `versionCode 12`, `versionName "2.7.1"`
+    * [ios/mydiary.xcodeproj/project.pbxproj](../ios/mydiary.xcodeproj/project.pbxproj): Debug/Release `MARKETING_VERSION = 2.7.1`, `CURRENT_PROJECT_VERSION = 12`
+    * [README.md](../README.md) & [docs/user-guide.md](../docs/user-guide.md): `v2.7.1` 배지·타이틀 및 시각 사용 가이드/동시 CI/CD 내역 반영
+    * [src/screens/HelpScreen.js](../src/screens/HelpScreen.js): `packageJson.version` 동적 연동(`v2.7.1`) 확인
+  * **Git 태그 배포**: `v2.7.1` 태그 푸시로 `android-release.yml` + `ios-release.yml` 동시 자동 빌드·릴리즈 트리거.
+
+---
+
 ## 2026-12-06: Android·iOS CI/CD 배포 트리거를 버전 태그(`v*.*.*`) 기반으로 통일 (by Antigravity)
 
 * **반영 내역 (What landed)**:
