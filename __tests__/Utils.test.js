@@ -13,6 +13,14 @@ import {
   formatPhoneInfo,
   generateUUID,
 } from '../src/utils/stringUtils';
+import {
+  triggerSelection,
+  triggerLightImpact,
+  triggerMediumImpact,
+  triggerSuccess,
+  triggerWarning,
+} from '../src/utils/haptics';
+import { TABLET_BREAKPOINT } from '../src/hooks/useResponsiveLayout';
 
 describe('dateUtils 검증', () => {
   test('getTodayFormatted 및 getTodayDateString은 YYYY-MM-DD 형식을 반환해야 함', () => {
@@ -75,5 +83,19 @@ describe('stringUtils 검증', () => {
   test('generateUUID가 유효한 UUID v4 패턴을 생성해야 함', () => {
     const uuid = generateUUID();
     expect(uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+});
+
+describe('haptics 및 responsive 기준 검증', () => {
+  test('haptics 안전 래퍼 5종이 예외 없이 실행되어야 함', () => {
+    expect(() => triggerSelection()).not.toThrow();
+    expect(() => triggerLightImpact()).not.toThrow();
+    expect(() => triggerMediumImpact()).not.toThrow();
+    expect(() => triggerSuccess()).not.toThrow();
+    expect(() => triggerWarning()).not.toThrow();
+  });
+
+  test('TABLET_BREAKPOINT가 768 이상 표준 값을 유지해야 함', () => {
+    expect(TABLET_BREAKPOINT).toBe(768);
   });
 });

@@ -23,6 +23,7 @@ import { formatDisplayTime } from '../utils/stringUtils';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/ToastProvider';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
+import useResponsiveLayout from '../hooks/useResponsiveLayout';
 import FloatingActionButton from '../components/FloatingActionButton';
 import ConfirmModal from '../components/ConfirmModal';
 import TimePickerModal from '../components/modals/TimePickerModal';
@@ -35,6 +36,7 @@ const PAGE_SIZE = 15;
 export default function ClassRecordScreen() {
   const { theme } = useTheme();
   const { showToast } = useToast();
+  const { isTablet, numColumns } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const navigation = useNavigation();
   const route = useRoute();
@@ -292,7 +294,7 @@ export default function ClassRecordScreen() {
   const renderRecordCard = useCallback(({ item }) => {
     const [, month, day] = item.class_date.split('-');
     return (
-      <View style={styles.cardContainer}>
+      <View style={[styles.cardContainer, isTablet && styles.cardContainerTablet]}>
         {/* 카드 헤더 (날짜 및 뱃지) */}
         <View style={styles.cardHeader}>
           <View style={styles.dateBadge}>
@@ -326,7 +328,7 @@ export default function ClassRecordScreen() {
         </View>
       </View>
     );
-  }, [openEditModal, handleDeleteRecord, theme.colors.primary, theme.colors.error, styles]);
+  }, [openEditModal, handleDeleteRecord, theme.colors.primary, theme.colors.error, styles, isTablet]);
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -359,9 +361,12 @@ export default function ClassRecordScreen() {
         </View>
       ) : (
         <FlatList
+          key={`records-${numColumns}`}
           data={displayedRecords}
           keyExtractor={(item) => item.id}
           renderItem={renderRecordCard}
+          numColumns={numColumns}
+          columnWrapperStyle={isTablet ? styles.columnWrapperTablet : undefined}
           contentContainerStyle={styles.listContent}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.5}
@@ -697,7 +702,10 @@ const createStyles = (theme) => StyleSheet.create({
     padding: theme.spacing.lg,
     paddingBottom: 90,
   },
-  // 모던 카드 UI 
+  columnWrapperTablet: {
+    gap: theme.spacing.md,
+  },
+  // 모던 카드 UI
   cardContainer: {
     backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
@@ -708,6 +716,9 @@ const createStyles = (theme) => StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
+  },
+  cardContainerTablet: {
+    flex: 1,
   },
   cardHeader: {
     flexDirection: 'row',

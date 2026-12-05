@@ -10,6 +10,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
+import { triggerLightImpact, triggerWarning } from '../utils/haptics';
 
 /**
  * 앱 전반에서 일관된 UX를 제공하는 공통 확인/삭제 모달 컴포넌트
@@ -79,7 +80,14 @@ const ConfirmModal = ({
                 styles.confirmButton,
                 isDestructive ? styles.confirmButtonDestructive : styles.confirmButtonNormal,
               ]}
-              onPress={onConfirm}
+              onPress={() => {
+                if (isDestructive) {
+                  triggerWarning();
+                } else {
+                  triggerLightImpact();
+                }
+                if (onConfirm) onConfirm();
+              }}
               disabled={loading}
               activeOpacity={0.7}
             >

@@ -21,6 +21,7 @@ import { printWeeklyReport, shareWeeklyReport, shareWeeklyReportDocx, shareWeekl
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/ToastProvider';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
+import useResponsiveLayout from '../hooks/useResponsiveLayout';
 import SegmentedControl from '../components/SegmentedControl';
 import StatusBadge from '../components/StatusBadge';
 import ConfirmModal from '../components/ConfirmModal';
@@ -52,7 +53,12 @@ const TIME_SLOTS = [
 export default function WeeklyPlanScreen() {
   const { theme } = useTheme();
   const { showToast } = useToast();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { width: screenWidth, isTablet } = useResponsiveLayout();
+  const dayColWidth = useMemo(
+    () => (isTablet ? Math.max(96, Math.floor((screenWidth - 96) / 6)) : 76),
+    [isTablet, screenWidth]
+  );
+  const styles = useMemo(() => createStyles(theme, dayColWidth), [theme, dayColWidth]);
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const [confirmState, setConfirmState] = useState({
@@ -1229,7 +1235,7 @@ export default function WeeklyPlanScreen() {
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme, dayColWidth = 76) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,
@@ -1410,7 +1416,7 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.textPrimary,
   },
   dayHeaderCell: {
-    width: 76,
+    width: dayColWidth,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1449,7 +1455,7 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.textSecondary,
   },
   scheduleCell: {
-    width: 76,
+    width: dayColWidth,
     minHeight: 46,
     borderRightWidth: 1,
     borderRightColor: theme.colors.borderLight,

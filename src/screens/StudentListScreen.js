@@ -23,6 +23,7 @@ import {
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/ToastProvider';
 import { getTodayFormatted } from '../utils/dateUtils';
+import useResponsiveLayout from '../hooks/useResponsiveLayout';
 import StudentStatusModal from '../components/modals/StudentStatusModal';
 import RecordPrintModal from '../components/modals/RecordPrintModal';
 import Separator from '../components/Separator';
@@ -34,6 +35,7 @@ import SegmentedControl from '../components/SegmentedControl';
 export default function StudentListScreen() {
   const { theme } = useTheme();
   const { showToast } = useToast();
+  const { isTablet, numColumns } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const navigation = useNavigation();
   const isFocused = useIsFocused();
@@ -238,8 +240,10 @@ export default function StudentListScreen() {
 
     return (
       <TouchableOpacity
-        style={styles.studentCard}
+        style={[styles.studentCard, isTablet && styles.studentCardTablet]}
         onPress={() => handleStudentPress(item)}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.name} 학생 메뉴 열기`}
       >
         <View style={styles.studentInfo}>
           <View style={styles.nameRow}>
@@ -327,11 +331,14 @@ export default function StudentListScreen() {
         </View>
       ) : (
         <FlatList
+          key={`students-${numColumns}`}
           data={filteredStudents}
           keyExtractor={(item) => item.id}
           renderItem={renderStudentItem}
-          contentContainerStyle={styles.listContent}
-          ItemSeparatorComponent={Separator}
+          numColumns={numColumns}
+          columnWrapperStyle={isTablet ? styles.columnWrapperTablet : undefined}
+          contentContainerStyle={[styles.listContent, isTablet && styles.listContentTablet]}
+          ItemSeparatorComponent={isTablet ? null : Separator}
         />
       )}
 
@@ -543,8 +550,16 @@ const createStyles = (theme) => StyleSheet.create({
     fontSize: 14,
   },
   listContent: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     paddingBottom: 80,
+  },
+  listContentTablet: {
+    backgroundColor: theme.colors.surfaceVariant,
+    paddingHorizontal: 12,
+    gap: 10,
+  },
+  columnWrapperTablet: {
+    gap: 10,
   },
   studentCard: {
     flexDirection: 'row',
@@ -552,7 +567,13 @@ const createStyles = (theme) => StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 16,
     paddingHorizontal: 16,
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
+  },
+  studentCardTablet: {
+    flex: 1,
+    borderRadius: theme.roundness,
+    borderWidth: 1,
+    borderColor: theme.colors.outline + '40',
   },
   studentInfo: {
     flex: 1,

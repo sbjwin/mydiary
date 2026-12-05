@@ -5,6 +5,34 @@
 
 ---
 
+## 2026-12-05: 2026 모바일 UI/UX 정밀 점검 보고서 보관 및 Phase 1~3 UI 고도화 완료 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **정밀 점검 보고서 보관**: [docs/ui-audit-2026-12-05.md](../docs/ui-audit-2026-12-05.md) 신규 작성 및 [docs/INDEX.md](../docs/INDEX.md) 인덱스 등록.
+  * **Phase 1 (UI 중복·모호성 해소 및 SafeArea/접근성 기초, 커밋 `ae8fe70`)**:
+    * [App.js](../App.js) `SafeAreaProvider` 최상단 래핑 및 중복 `WeeklyPlan` 스택 제거, 5개 화면 `react-native-safe-area-context` 통일.
+    * 신규 공용 모듈 [useKeyboardHeight.js](../src/hooks/useKeyboardHeight.js), [SegmentedControl.js](../src/components/SegmentedControl.js), [StudentPickerModal.js](../src/components/modals/StudentPickerModal.js) 추출.
+    * [StatusBadge.js](../src/components/StatusBadge.js)(`'휴원'` → `'휴회'` 통일) 및 [ActionMenuItem.js](../src/components/ActionMenuItem.js)(`iconFamily` 확장) 전면 적용.
+    * `HomeScreen` Hero 카드 + 2단 Bento + 실행형 빠른 작업 개편, `WeeklyPlanScreen` `(이번 주)` 조건부 배지 수정 및 상단 컨트롤 압축, `CalendarScreen` 중복 헤더 덮어쓰기 제거, `StudentDetail`/`ClassRecord` 중복 인쇄 버튼 단일화, `StudentList` `more-vertical` 어포던스 통일.
+  * **Phase 2 (2026 디자인 토큰 정화, 다크 모드 & 비차단 토스트, 커밋 `eeaaa2c`)**:
+    * [theme.js](../src/theme.js) 5개 프리셋 × 라이트/다크 시맨틱 토큰 구축, [ThemeContext.js](../src/context/ThemeContext.js) `colorMode` (`system` | `light` | `dark`) 영속화, [app.json](../app.json) `"userInterfaceStyle": "automatic"`.
+    * [ToastProvider.js](../src/components/ToastProvider.js) 비차단 하단 Toast/Snackbar 도입 및 주요 확인/삭제 [ConfirmModal.js](../src/components/ConfirmModal.js) 일원화.
+    * 전 화면/컴포넌트 하드코딩 HEX **294건 → 0건** 정화, `TextInput` `placeholderTextColor` WCAG 대비(`theme.colors.placeholder`) 통일, UI 이모지 → `Feather` 벡터 아이콘 통일, [docs/ui-design.md](../docs/ui-design.md) 갱신.
+  * **Phase 3 (`expo-haptics` 촉각 피드백 & 태블릿 대화면 반응형 `[G3]` 완료)**:
+    * `expo-haptics` 설치 및 [src/utils/haptics.js](../src/utils/haptics.js) 안전 래퍼 구축(`SegmentedControl`, `FloatingActionButton`, `ConfirmModal`, `ToastProvider`, `SettingsScreen`, `CalendarScreen` 연동).
+    * [src/hooks/useResponsiveLayout.js](../src/hooks/useResponsiveLayout.js) 도입 및 [app.json](../app.json) `"orientation": "default"`, `HomeScreen`/`StudentListScreen`/`ClassRecordScreen`/`WeeklyPlanScreen` 태블릿 2열·가변 열 레이아웃 적용 ([docs/gaps.md](../docs/gaps.md) `[G3]` `Done` 전환).
+
+* **검증 수치 (Numbers)**:
+  * 올인원 품질 게이트 (`cmd /c npm run gate`): 100% 통과
+  * ESLint 무결성: 에러 0건, 경고 0건
+  * Jest 단위 테스트: 7개 스위트 전체 통과 (`Theme.test.js` 신규 포함, 41개 테스트 100% PASS)
+  * 정기 프로젝트 건전성 정밀 감사: **100점 / 100점** (하드코딩 색상 **0건**)
+
+* **미해결 과제 (Still open)**:
+  * [docs/gaps.md](file:///d:/development/mydiary/docs/gaps.md)의 `[G1]` HWPX 복수 표 서식 레이아웃 프리셋 다변화, `[G2]` 대규모 일지 가상화, `[G4]` 백업 SHA-256 체크섬, `[G5]` 수업 알림 로컬 푸시 작업 대기 중.
+
+---
+
 ## 2026-11-13: v2.6.0 공식 마이너 릴리즈 마일스톤 버전 5개 파일 동기화 (by Antigravity)
 
 * **반영 내역 (What landed)**:

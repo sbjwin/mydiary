@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
+import { triggerSuccess, triggerWarning } from '../utils/haptics';
 
 const ToastContext = createContext({
   showToast: () => {},
@@ -42,6 +43,12 @@ export function ToastProvider({ children }) {
     if (!message) return;
     if (timerRef.current) {
       clearTimeout(timerRef.current);
+    }
+
+    if (type === 'error' || type === 'warning') {
+      triggerWarning();
+    } else if (type === 'success') {
+      triggerSuccess();
     }
 
     setToast({ message, type });

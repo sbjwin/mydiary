@@ -14,6 +14,7 @@ import { GoogleDriveService } from '../services/GoogleDriveService';
 import { theme as defaultTheme } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/ToastProvider';
+import { triggerSelection } from '../utils/haptics';
 import SegmentedControl from '../components/SegmentedControl';
 import ConfirmModal from '../components/ConfirmModal';
 
@@ -303,7 +304,10 @@ export default function SettingsScreen({ navigation }) {
                         },
                       ],
                     ]}
-                    onPress={() => setThemeId(preset.id)}
+                    onPress={() => {
+                      triggerSelection();
+                      setThemeId(preset.id);
+                    }}
                     activeOpacity={0.7}
                   >
                     <View style={[styles.themeColorChip, { backgroundColor: swatchPrimary }]} />

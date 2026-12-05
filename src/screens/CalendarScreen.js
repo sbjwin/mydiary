@@ -16,6 +16,7 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Database } from '../database/Database';
 import { useTheme } from '../context/ThemeContext';
 import { getTodayFormatted } from '../utils/dateUtils';
+import { triggerSelection } from '../utils/haptics';
 import FloatingActionButton from '../components/FloatingActionButton';
 import StatusBadge from '../components/StatusBadge';
 import StudentPickerModal from '../components/modals/StudentPickerModal';
@@ -107,6 +108,7 @@ export default function CalendarScreen() {
 
   // 접기/펼치기 토글 처리 함수
   const toggleCalendar = useCallback(() => {
+    triggerSelection();
     if (isCollapsed) {
       expandCalendar();
     } else {

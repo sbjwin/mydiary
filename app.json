@@ -4,7 +4,7 @@
     "slug": "mydiary",
     "icon": "./assets/mydiary_blue.png",
     "version": "2.6.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true

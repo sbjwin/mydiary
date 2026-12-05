@@ -3,6 +3,7 @@ import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
+import { triggerLightImpact } from '../utils/haptics';
 
 /**
  * 화면 우하단에서 주요 생성/추가 작업을 트리거하는 공통 플로팅 액션 버튼(FAB)
@@ -36,7 +37,10 @@ export default function FloatingActionButton({
         { backgroundColor: bg },
         style,
       ]}
-      onPress={onPress}
+      onPress={() => {
+        triggerLightImpact();
+        if (onPress) onPress();
+      }}
       activeOpacity={0.8}
       testID={testID}
       accessibilityRole="button"

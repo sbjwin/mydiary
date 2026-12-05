@@ -12,6 +12,7 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Database } from '../database/Database';
 import { useTheme } from '../context/ThemeContext';
 import { DAY_NAMES, getTodayFormatted, getMondayOfWeek } from '../utils/dateUtils';
+import useResponsiveLayout from '../hooks/useResponsiveLayout';
 import {
   printWeeklyReport,
   shareWeeklyReport,
@@ -24,7 +25,15 @@ import WeeklyExportModal from '../components/modals/WeeklyExportModal';
 
 export default function HomeScreen() {
   const { theme } = useTheme();
+  const { isTablet, contentMaxWidth } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const scrollContentStyle = useMemo(
+    () => [
+      styles.scrollContent,
+      isTablet && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+    ],
+    [styles.scrollContent, isTablet, contentMaxWidth]
+  );
   const navigation = useNavigation();
   const isFocused = useIsFocused();
 
@@ -141,7 +150,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={scrollContentStyle} showsVerticalScrollIndicator={false}>
 
         {/* 1. 상단 환영 & 브리핑 헤더 */}
         <View style={styles.headerSection}>
@@ -331,93 +340,99 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            dailyItems.map((item, index) => {
-              const isDone = item.status === 'completed' || item.status === 'completed_extra';
-              const recordObj = item.record || item;
+            <View style={isTablet ? styles.scheduleGridTablet : null}>
+              {dailyItems.map((item, index) => {
+                const isDone = item.status === 'completed' || item.status === 'completed_extra';
+                const recordObj = item.record || item;
 
-              return (
-                <TouchableOpacity
-                  key={item.id || index}
-                  style={[styles.scheduleCard, isDone ? styles.scheduleCardDone : styles.scheduleCardPlanned]}
-                  activeOpacity={0.7}
-                  onPress={() => {
-                    if (isDone) {
-                      navigation.navigate('ClassRecord', {
-                        studentId: item.studentId || recordObj.student_id,
-                        recordId: recordObj.id,
-                      });
-                    } else {
-                      navigation.navigate('ClassRecord', {
-                        studentId: item.studentId,
-                        initialDate: getTodayFormatted(),
-                        initialTime: item.classTime,
-                        initialCourse: item.course,
-                      });
-                    }
-                  }}
-                >
-                  <View style={styles.scheduleCardMain}>
-                    {/* 시간 컬럼 */}
-                    <View style={[styles.timePill, isDone && styles.timePillDone]}>
-                      <Feather
-                        name="clock"
-                        size={12}
-                        color={isDone ? theme.colors.successDark : theme.colors.amberDark}
-                      />
-                      <Text style={[styles.timePillText, isDone && styles.timePillTextDone]}>
-                        {item.classTime || '10:00'}
-                      </Text>
-                    </View>
-
-                    {/* 정보 컬럼 */}
-                    <View style={styles.scheduleInfo}>
-                      <View style={styles.studentNameRow}>
-                        <Text style={styles.scheduleStudentName}>{item.studentName}</Text>
-                        <StatusBadge status={isDone ? 'done' : 'planned'} size="sm" />
+                return (
+                  <TouchableOpacity
+                    key={item.id || index}
+                    style={[
+                      styles.scheduleCard,
+                      isTablet && styles.scheduleCardTablet,
+                      isDone ? styles.scheduleCardDone : styles.scheduleCardPlanned,
+                    ]}
+                    activeOpacity={0.7}
+                    onPress={() => {
+                      if (isDone) {
+                        navigation.navigate('ClassRecord', {
+                          studentId: item.studentId || recordObj.student_id,
+                          recordId: recordObj.id,
+                        });
+                      } else {
+                        navigation.navigate('ClassRecord', {
+                          studentId: item.studentId,
+                          initialDate: getTodayFormatted(),
+                          initialTime: item.classTime,
+                          initialCourse: item.course,
+                        });
+                      }
+                    }}
+                  >
+                    <View style={styles.scheduleCardMain}>
+                      {/* 시간 컬럼 */}
+                      <View style={[styles.timePill, isDone && styles.timePillDone]}>
+                        <Feather
+                          name="clock"
+                          size={12}
+                          color={isDone ? theme.colors.successDark : theme.colors.amberDark}
+                        />
+                        <Text style={[styles.timePillText, isDone && styles.timePillTextDone]}>
+                          {item.classTime || '10:00'}
+                        </Text>
                       </View>
 
-                      <View style={styles.courseTagRow}>
-                        <Text style={styles.courseTagText}>{item.course || '과목 미지정'}</Text>
-                        {item.paymentType ? (
-                          <Text style={styles.payTagText}>• {item.paymentType}</Text>
-                        ) : null}
+                      {/* 정보 컬럼 */}
+                      <View style={styles.scheduleInfo}>
+                        <View style={styles.studentNameRow}>
+                          <Text style={styles.scheduleStudentName}>{item.studentName}</Text>
+                          <StatusBadge status={isDone ? 'done' : 'planned'} size="sm" />
+                        </View>
+
+                        <View style={styles.courseTagRow}>
+                          <Text style={styles.courseTagText}>{item.course || '과목 미지정'}</Text>
+                          {item.paymentType ? (
+                            <Text style={styles.payTagText}>• {item.paymentType}</Text>
+                          ) : null}
+                        </View>
+                      </View>
+
+                      {/* 액션 버튼 */}
+                      <View style={styles.actionBtnContainer}>
+                        {isDone ? (
+                          <View style={styles.editIconBadge}>
+                            <Feather name="edit-2" size={14} color={theme.colors.successDark} />
+                          </View>
+                        ) : (
+                          <View style={styles.writePromptBtn}>
+                            <Text style={styles.writePromptBtnText}>일지 작성</Text>
+                            <Feather name="chevron-right" size={14} color={theme.colors.onPrimary} />
+                          </View>
+                        )}
                       </View>
                     </View>
 
-                    {/* 액션 버튼 */}
-                    <View style={styles.actionBtnContainer}>
-                      {isDone ? (
-                        <View style={styles.editIconBadge}>
-                          <Feather name="edit-2" size={14} color={theme.colors.successDark} />
-                        </View>
-                      ) : (
-                        <View style={styles.writePromptBtn}>
-                          <Text style={styles.writePromptBtnText}>일지 작성</Text>
-                          <Feather name="chevron-right" size={14} color={theme.colors.onPrimary} />
-                        </View>
-                      )}
-                    </View>
-                  </View>
-
-                  {/* 하단 진도 내용 or 주소/메모 미리보기 */}
-                  {isDone ? (
-                    <View style={styles.recordPreviewBox}>
-                      <Feather name="file-text" size={12} color={theme.colors.successText} style={styles.previewIcon} />
-                      <Text style={styles.recordPreviewText} numberOfLines={1}>
-                        {recordObj.content || '기록된 수업 일지 내용이 있습니다.'}
-                      </Text>
-                    </View>
-                  ) : item.statusNote ? (
-                    <View style={styles.notePreviewBox}>
-                      <Feather name="bookmark" size={12} color={theme.colors.errorDark} style={styles.previewIcon} />
-                      <Text style={styles.notePreviewText} numberOfLines={1}>
-                        {item.statusNote}
-                      </Text>
-                    </View>
-                  ) : null}
-                </TouchableOpacity>
-              );
-            })
+                    {/* 하단 진도 내용 or 주소/메모 미리보기 */}
+                    {isDone ? (
+                      <View style={styles.recordPreviewBox}>
+                        <Feather name="file-text" size={12} color={theme.colors.successText} style={styles.previewIcon} />
+                        <Text style={styles.recordPreviewText} numberOfLines={1}>
+                          {recordObj.content || '기록된 수업 일지 내용이 있습니다.'}
+                        </Text>
+                      </View>
+                    ) : item.statusNote ? (
+                      <View style={styles.notePreviewBox}>
+                        <Feather name="bookmark" size={12} color={theme.colors.errorDark} style={styles.previewIcon} />
+                        <Text style={styles.notePreviewText} numberOfLines={1}>
+                          {item.statusNote}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           )}
         </View>
 
@@ -761,6 +776,15 @@ const createStyles = (theme) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: theme.colors.primary,
+  },
+  scheduleGridTablet: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  scheduleCardTablet: {
+    width: '48.8%',
+    marginBottom: 0,
   },
   scheduleCard: {
     backgroundColor: theme.colors.cardBg,

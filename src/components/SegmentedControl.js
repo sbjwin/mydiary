@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
+import { triggerSelection } from '../utils/haptics';
 
 /**
  * 앱 전반에서 일관된 알약형 세그먼트 탭 전환 UI를 제공하는 공용 컴포넌트
@@ -29,7 +30,12 @@ export default function SegmentedControl({ options = [], value, onChange, style 
           <TouchableOpacity
             key={option.value}
             style={[styles.tabButton, isSelected && styles.tabButtonActive]}
-            onPress={() => onChange && onChange(option.value)}
+            onPress={() => {
+              if (option.value !== value) {
+                triggerSelection();
+              }
+              if (onChange) onChange(option.value);
+            }}
             activeOpacity={0.75}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
