@@ -7,7 +7,9 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sbjwin.mydiary",
+      "buildNumber": "11"
     },
     "android": {
       "package": "com.sbjwin.mydiary",

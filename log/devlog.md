@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-05: iOS 자동 빌드·배포 CI/CD 워크플로우 구축 및 Xcode 프로젝트 설정 동기화 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **[.github/workflows/ios-release.yml](../.github/workflows/ios-release.yml) 신설 (`macos-15` 러너)**:
+    * 태그 푸시(`v*.*.*`) 및 수동 실행(`workflow_dispatch`) 지원, 품질 게이트(`npm run lint`, `npm test`) 및 `bundle exec pod install` 선행 검증.
+    * `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, `IOS_TEAM_ID` 유무에 따라 **정식 서명 `.ipa`(및 `APP_STORE_CONNECT_*` 등록 시 TestFlight 자동 업로드)** 또는 **미서명 `.ipa` (`MyDiary-vX.Y.Z-unsigned.ipa`)** 로 자동 분기하고 GitHub Releases/Workflow Artifact에 배포.
+  * **iOS 번들 ID & 버전 동기화**:
+    * [app.json](../app.json): `expo.ios.bundleIdentifier: "com.sbjwin.mydiary"`, `buildNumber: "11"` 추가.
+    * [ios/mydiary.xcodeproj/project.pbxproj](../ios/mydiary.xcodeproj/project.pbxproj): Debug/Release 모두 `PRODUCT_BUNDLE_IDENTIFIER = com.sbjwin.mydiary`, `MARKETING_VERSION = 2.7.0`, `CURRENT_PROJECT_VERSION = 11` 동기화.
+  * **문서 갱신**: [docs/release-playbook.md](../docs/release-playbook.md) 및 [mydiary-build-release/SKILL.md](../.agents/skills/mydiary-build-release/SKILL.md)에 iOS CI/CD 절차 및 Secrets 규격 추가.
+
+* **검증 수치 (Numbers)**:
+  * 올인원 품질 게이트 (`cmd /c npm run gate`): 100% 통과 (ESLint 0건, Jest 7스위트 41테스트 통과, 정밀 감사 100점/100점)
+
+* **미해결 과제 (Still open)**:
+  * 정식 서명 IPA 및 TestFlight 자동 업로드를 활성화하려면 Apple Developer Program 가입 후 GitHub Repository Secrets(`IOS_CERTIFICATE_BASE64` 등) 등록 필요(미등록 시 미서명 IPA 자동 생성 모드로 동작).
+
+---
+
 ## 2026-12-05: v2.7.0 공식 마이너 릴리즈 마일스톤 버전 5개 파일 동기화 및 태그 배포 (by Antigravity)
 
 * **반영 내역 (What landed)**:

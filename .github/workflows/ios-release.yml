@@ -1,0 +1,276 @@
+name: iOS Release Build & Publish
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Release version name (e.g. v2.7.0)'
+        required: false
+        default: 'manual'
+      export_method:
+        description: 'iOS export method (when signing secrets are configured)'
+        type: choice
+        required: false
+        default: 'app-store-connect'
+        options:
+          - app-store-connect
+          - ad-hoc
+
+# 최소 권한 원칙 (Least Privilege)
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Release iOS IPA
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      # 1. 런타임 환경 구성 (Node.js & Ruby / CocoaPods)
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Ruby & Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      # 2. 의존성 설치 및 품질 게이트 (린트 & 테스트 무결성 검증)
+      - name: Install JS Dependencies
+        run: npm ci
+
+      - name: Run Quality Gate (ESLint & Tests)
+        run: |
+          npm run lint
+          npm test -- --watchAll=false
+
+      # 3. 보안 환경 변수 (.env) 생성
+      - name: Configure Environment Variables
+        env:
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+        run: |
+          : > .env
+          if [ -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID" ]; then
+            echo "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID" >> .env
+          fi
+          if [ -n "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID" ]; then
+            echo "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID" >> .env
+          fi
+          if [ ! -s .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      # 4. 패키지 메타데이터에서 버전/빌드 번호 추출
+      - name: Resolve Version Metadata
+        run: |
+          APP_VERSION=$(node -p "require('./package.json').version")
+          BUILD_NUMBER=$(node -p "const a=require('./app.json').expo; a.ios?.buildNumber || String(a.android?.versionCode || 1)")
+          BUNDLE_ID=$(node -p "require('./app.json').expo.ios?.bundleIdentifier || 'com.sbjwin.mydiary'")
+          echo "APP_VERSION=${APP_VERSION}" >> $GITHUB_ENV
+          echo "BUILD_NUMBER=${BUILD_NUMBER}" >> $GITHUB_ENV
+          echo "BUNDLE_ID=${BUNDLE_ID}" >> $GITHUB_ENV
+          echo "Resolved iOS version=${APP_VERSION}, buildNumber=${BUILD_NUMBER}, bundleId=${BUNDLE_ID}"
+
+      # 5. CocoaPods 설치
+      - name: Install CocoaPods Dependencies
+        run: |
+          cd ios
+          bundle exec pod install --repo-update
+
+      # 6. 서명 모드 판별 (Apple 인증서/프로파일 4종 유무에 따라 signed / unsigned 자동 분기)
+      - name: Detect iOS Signing Mode
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          if [ -n "$IOS_CERTIFICATE_BASE64" ] && [ -n "$IOS_CERTIFICATE_PASSWORD" ] && [ -n "$IOS_PROVISIONING_PROFILE_BASE64" ] && [ -n "$IOS_TEAM_ID" ]; then
+            echo "SIGNING_MODE=signed" >> $GITHUB_ENV
+            echo "Detected iOS signing secrets -> Building SIGNED IPA"
+          else
+            echo "SIGNING_MODE=unsigned" >> $GITHUB_ENV
+            echo "Signing secrets not fully configured -> Building UNSIGNED IPA for CI verification & sideloading"
+          fi
+
+      # 7-A. 정식 서명 빌드 (Apple Developer 인증서 및 프로비저닝 프로파일 등록 시)
+      - name: Build Signed iOS IPA
+        if: env.SIGNING_MODE == 'signed'
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          EXPORT_METHOD: ${{ github.event.inputs.export_method || 'app-store-connect' }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASS="mydiary-ci-temp-keychain"
+          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          PROFILE_PATH="$RUNNER_TEMP/profile.mobileprovision"
+
+          CERT_PATH="$CERT_PATH" PROFILE_PATH="$PROFILE_PATH" node -e "
+            const fs = require('fs');
+            fs.writeFileSync(process.env.CERT_PATH, Buffer.from(process.env.IOS_CERTIFICATE_BASE64, 'base64'));
+            fs.writeFileSync(process.env.PROFILE_PATH, Buffer.from(process.env.IOS_PROVISIONING_PROFILE_BASE64, 'base64'));
+          "
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_PLIST="$RUNNER_TEMP/profile.plist"
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          EXPORT_METHOD="$EXPORT_METHOD" IOS_TEAM_ID="$IOS_TEAM_ID" BUNDLE_ID="$BUNDLE_ID" PROFILE_NAME="$PROFILE_NAME" node -e "
+            const fs = require('fs');
+            const plist = [
+              '<?xml version=\"1.0\" encoding=\"UTF-8\"?>',
+              '<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">',
+              '<plist version=\"1.0\">',
+              '<dict>',
+              '  <key>method</key>',
+              '  <string>' + process.env.EXPORT_METHOD + '</string>',
+              '  <key>teamID</key>',
+              '  <string>' + process.env.IOS_TEAM_ID + '</string>',
+              '  <key>signingStyle</key>',
+              '  <string>manual</string>',
+              '  <key>stripSwiftSymbols</key>',
+              '  <true/>',
+              '  <key>provisioningProfiles</key>',
+              '  <dict>',
+              '    <key>' + process.env.BUNDLE_ID + '</key>',
+              '    <string>' + process.env.PROFILE_NAME + '</string>',
+              '  </dict>',
+              '</dict>',
+              '</plist>',
+              ''
+            ].join('\n');
+            fs.writeFileSync('ios/ExportOptions.plist', plist);
+          "
+
+          xcodebuild archive \
+            -workspace ios/mydiary.xcworkspace \
+            -scheme mydiary \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/mydiary.xcarchive" \
+            MARKETING_VERSION="${APP_VERSION}" \
+            CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
+            PRODUCT_BUNDLE_IDENTIFIER="${BUNDLE_ID}" \
+            DEVELOPMENT_TEAM="${IOS_TEAM_ID}" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="${PROFILE_NAME}"
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/mydiary.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export"
+
+          VERSION="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.release_version }}" ]; then
+            VERSION="${{ github.event.inputs.release_version }}"
+          fi
+          IPA_NAME="MyDiary-${VERSION}.ipa"
+          BUILT_IPA=$(find "$RUNNER_TEMP/export" -name "*.ipa" | head -n 1)
+          cp "$BUILT_IPA" "./${IPA_NAME}"
+          echo "RELEASE_IPA=${IPA_NAME}" >> $GITHUB_ENV
+
+      # 7-B. 미서명 릴리즈 빌드 (인증서 미등록 시 무료 빌드 검증 및 사이드로딩용 IPA 생성)
+      - name: Build Unsigned iOS IPA
+        if: env.SIGNING_MODE == 'unsigned'
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -workspace ios/mydiary.xcworkspace \
+            -scheme mydiary \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/mydiary.xcarchive" \
+            MARKETING_VERSION="${APP_VERSION}" \
+            CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
+            PRODUCT_BUNDLE_IDENTIFIER="${BUNDLE_ID}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+          mkdir -p "$RUNNER_TEMP/unsigned/Payload"
+          cp -R "$RUNNER_TEMP/mydiary.xcarchive/Products/Applications/mydiary.app" "$RUNNER_TEMP/unsigned/Payload/"
+
+          VERSION="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.release_version }}" ]; then
+            VERSION="${{ github.event.inputs.release_version }}"
+          fi
+          IPA_NAME="MyDiary-${VERSION}-unsigned.ipa"
+          (cd "$RUNNER_TEMP/unsigned" && zip -qry "$GITHUB_WORKSPACE/${IPA_NAME}" Payload)
+          echo "RELEASE_IPA=${IPA_NAME}" >> $GITHUB_ENV
+
+      # 8. TestFlight 자동 업로드 (App Store Connect API Key 등록 & app-store-connect 서명 시)
+      - name: Upload to TestFlight (App Store Connect)
+        if: env.SIGNING_MODE == 'signed' && (github.event.inputs.export_method == 'app-store-connect' || github.event_name == 'push')
+        env:
+          API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          if [ -n "$API_KEY_BASE64" ] && [ -n "$API_KEY_ID" ] && [ -n "$API_ISSUER_ID" ]; then
+            mkdir -p "$HOME/.appstoreconnect/private_keys"
+            node -e "
+              const fs = require('fs');
+              const p = process.env.HOME + '/.appstoreconnect/private_keys/AuthKey_' + process.env.API_KEY_ID + '.p8';
+              fs.writeFileSync(p, Buffer.from(process.env.API_KEY_BASE64, 'base64'));
+            "
+            xcrun altool --upload-app \
+              --type ios \
+              --file "${RELEASE_IPA}" \
+              --apiKey "${API_KEY_ID}" \
+              --apiIssuer "${API_ISSUER_ID}"
+          else
+            echo "App Store Connect API Key secrets not configured; skipping TestFlight upload."
+          fi
+
+      # 9. 민감 정보 안전 파기 (Secure Ephemeral Cleanup)
+      - name: Secure Cleanup Credentials
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/build.keychain-db" >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/profile.plist"
+          rm -rf "$HOME/.appstoreconnect/private_keys"
+          rm -f ios/ExportOptions.plist .env
+          echo "All temporary iOS credentials and keychains securely cleaned up."
+
+      # 10. GitHub Releases에 IPA 자동 첨부
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: ${{ env.RELEASE_IPA }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
+      # 11. 워크플로우 아티팩트로도 보존 (수동 실행 시 다운로드 가능)
+      - name: Upload IPA as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.RELEASE_IPA }}
+          path: ${{ env.RELEASE_IPA }}
+          retention-days: 14
