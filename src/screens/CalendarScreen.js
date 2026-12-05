@@ -3,27 +3,22 @@ import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   FlatList,
-  SafeAreaView,
   ActivityIndicator,
-  Modal,
   Animated,
   PanResponder,
-  KeyboardAvoidingView,
-  Keyboard,
-  Platform,
-  useWindowDimensions
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Database } from '../database/Database';
 import { useTheme } from '../context/ThemeContext';
 import { getTodayFormatted } from '../utils/dateUtils';
-import Separator from '../components/Separator';
 import FloatingActionButton from '../components/FloatingActionButton';
+import StatusBadge from '../components/StatusBadge';
+import StudentPickerModal from '../components/modals/StudentPickerModal';
 
 // 달력 한글 설정
 LocaleConfig.locales.ko = {
@@ -82,79 +77,13 @@ export default function CalendarScreen() {
   const [selectedDate, setSelectedDate] = useState(getTodayFormatted());
   const [records, setRecords] = useState([]);
   const [students, setStudents] = useState([]);
-  const [studentSearchQuery, setStudentSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [studentSelectVisible, setStudentSelectVisible] = useState(false);
   const [markedDates, setMarkedDates] = useState({});
-  const { height: screenHeight } = useWindowDimensions();
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setIsKeyboardVisible(true);
-        if (e?.endCoordinates?.height) {
-          setKeyboardHeight(e.endCoordinates.height);
-        }
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setIsKeyboardVisible(false);
-        setKeyboardHeight(0);
-      }
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
-
-  // 키보드 상태 및 화면 크기에 따른 학생 선택 모달 동적 스타일 (키보드 가림 방지)
-  const modalOverlayDynamicStyle = useMemo(() => [
-    styles.modalOverlay,
-    isKeyboardVisible && styles.modalOverlayKeyboard,
-  ], [styles.modalOverlay, styles.modalOverlayKeyboard, isKeyboardVisible]);
-
-  const modalContentDynamicStyle = useMemo(() => {
-    if (!isKeyboardVisible) {
-      return [styles.modalContent, { maxHeight: Math.min(screenHeight * 0.75, 540) }];
-    }
-    const safeTop = Platform.OS === 'android' ? 36 : 48;
-    const availableHeight = screenHeight - keyboardHeight - safeTop - 20;
-    return [
-      styles.modalContent,
-      styles.modalContentKeyboard,
-      { height: undefined, maxHeight: Math.max(availableHeight, 240) },
-    ];
-  }, [styles.modalContent, styles.modalContentKeyboard, isKeyboardVisible, keyboardHeight, screenHeight]);
 
   // 달력 접기/펼치기 상태 및 애니메이션 관리를 위한 상태 및 ref
   const [isCollapsed, setIsCollapsed] = useState(false);
   const calendarAnim = useRef(new Animated.Value(1)).current; // 1: 펼침, 0: 접힘
-
-  // 헤더 우측 주간 시간표 바로가기 버튼 설정
-  React.useLayoutEffect(() => {
-    navigation.setOptions({
-      // eslint-disable-next-line react/no-unstable-nested-components
-      headerRight: () => (
-        <View style={styles.headerRightContainer}>
-          <TouchableOpacity
-            style={styles.headerRightWeeklyBtn}
-            onPress={() => navigation.navigate('WeeklyPlan')}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityLabel="주간 시간표로 이동"
-          >
-            <Feather name="calendar" size={18} color={theme.colors.primary} />
-            <Text style={styles.headerRightWeeklyBtnText}>주간시간표</Text>
-          </TouchableOpacity>
-        </View>
-      ),
-    });
-  }, [navigation, theme.colors.primary, styles.headerRightContainer, styles.headerRightWeeklyBtn, styles.headerRightWeeklyBtnText]);
 
   // 달력 접기 애니메이션 처리 함수
   const collapseCalendar = useCallback(() => {
@@ -258,36 +187,19 @@ export default function CalendarScreen() {
     }
   }, [isFocused, loadData]);
 
-  // 검색어에 따른 학생 목록 필터링
-  const filteredStudents = useMemo(() => {
-    if (!studentSearchQuery.trim()) {
-      return students;
-    }
-    const q = studentSearchQuery.trim().toLowerCase();
-    const qDigits = q.replace(/-/g, '');
-    return students.filter((s) => {
-      const nameMatch = s.name && s.name.toLowerCase().includes(q);
-      const schoolMatch = s.school_grade && s.school_grade.toLowerCase().includes(q);
-      const mobileMatch = s.mobile_phone && s.mobile_phone.replace(/-/g, '').includes(qDigits);
-      const phoneMatch = s.phone_number && s.phone_number.replace(/-/g, '').includes(qDigits);
-      return nameMatch || schoolMatch || mobileMatch || phoneMatch;
-    });
-  }, [students, studentSearchQuery]);
-
   const handleDayPress = (day) => {
     setSelectedDate(day.dateString);
   };
 
   const handleOpenStudentSelect = () => {
-    setStudentSearchQuery('');
     setStudentSelectVisible(true);
   };
 
-  const handleSelectStudentForRecord = (studentId) => {
+  const handleSelectStudentForRecord = (student) => {
+    const targetId = typeof student === 'object' ? student.id : student;
     setStudentSelectVisible(false);
-    setStudentSearchQuery('');
     navigation.navigate('ClassRecord', {
-      studentId,
+      studentId: targetId,
       selectedDate
     });
   };
@@ -357,12 +269,10 @@ export default function CalendarScreen() {
             <View style={styles.infoColumn}>
               <View style={styles.nameWithStatusRow}>
                 <Text style={styles.studentNameText}>{item.studentName}</Text>
-                <View style={styles.plannedBadge}>
-                  <Text style={styles.plannedBadgeText}>시간표 예정 ⏳</Text>
-                </View>
+                <StatusBadge status="planned" size="sm" />
               </View>
               <View style={styles.subjectRow}>
-                <Text style={styles.subjectText}>{item.course || '과정 미입력'}</Text>
+                <Text style={styles.subjectText}>{item.course || '과목 미입력'}</Text>
               </View>
             </View>
 
@@ -407,12 +317,10 @@ export default function CalendarScreen() {
           <View style={styles.infoColumn}>
             <View style={styles.nameWithStatusRow}>
               <Text style={styles.studentNameText}>{item.studentName}</Text>
-              <View style={styles.completedBadge}>
-                <Text style={styles.completedBadgeText}>작성 완료 ✅</Text>
-              </View>
+              <StatusBadge status="done" size="sm" />
             </View>
             <View style={styles.subjectRow}>
-              <Text style={styles.subjectText}>{item.course || recordObj.course || '과정 미입력'}</Text>
+              <Text style={styles.subjectText}>{item.course || recordObj.course || '과목 미입력'}</Text>
             </View>
           </View>
 
@@ -434,7 +342,7 @@ export default function CalendarScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       {/* 캘린더 애니메이션 래퍼 컴포넌트 (달력 본문 어디서나 슬라이드 제스처 동작) */}
       <Animated.View
         {...panResponder.panHandlers}
@@ -528,118 +436,14 @@ export default function CalendarScreen() {
         />
       )}
 
-      {/* 학생 선택 모달 */}
-      <Modal
-        animationType="slide"
-        transparent={true}
+      {/* 공용 학생 선택 모달 */}
+      <StudentPickerModal
         visible={studentSelectVisible}
-        onRequestClose={() => {
-          if (isKeyboardVisible) {
-            Keyboard.dismiss();
-          } else {
-            setStudentSelectVisible(false);
-          }
-        }}
-        statusBarTranslucent
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={modalOverlayDynamicStyle}
-        >
-          <TouchableOpacity
-            style={styles.modalBackdrop}
-            activeOpacity={1}
-            onPress={() => {
-              if (isKeyboardVisible) {
-                Keyboard.dismiss();
-              } else {
-                setStudentSelectVisible(false);
-              }
-            }}
-          />
-          <View style={modalContentDynamicStyle}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>학생 선택</Text>
-              <TouchableOpacity
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setStudentSelectVisible(false);
-                }}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Feather name="x" size={24} color={theme.colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            {/* 학생이 등록되어 있는 경우 검색창 표시 */}
-            {students.length > 0 && (
-              <View style={styles.modalSearchContainer}>
-                <Feather name="search" size={18} color={theme.colors.outline} style={styles.searchIcon} />
-                <TextInput
-                  style={styles.modalSearchInput}
-                  placeholder="학생 이름, 학교, 전화번호 검색..."
-                  placeholderTextColor={theme.colors.outline}
-                  value={studentSearchQuery}
-                  onChangeText={setStudentSearchQuery}
-                  autoCorrect={false}
-                  returnKeyType="search"
-                />
-                {studentSearchQuery.length > 0 && (
-                  <TouchableOpacity
-                    onPress={() => setStudentSearchQuery('')}
-                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                    style={styles.clearSearchBtn}
-                  >
-                    <Feather name="x-circle" size={16} color={theme.colors.textSecondary} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            )}
-
-            {students.length === 0 ? (
-              <View style={styles.modalEmpty}>
-                <Text style={styles.modalEmptyText}>등록된 학생이 없습니다.</Text>
-                <TouchableOpacity
-                  style={styles.modalAddStudentBtn}
-                  onPress={() => {
-                    setStudentSelectVisible(false);
-                    navigation.navigate('StudentList');
-                  }}
-                >
-                  <Text style={styles.modalAddStudentBtnText}>주소록에서 추가하기</Text>
-                </TouchableOpacity>
-              </View>
-            ) : filteredStudents.length === 0 ? (
-              <View style={styles.modalEmpty}>
-                <Feather name="search" size={28} color={theme.colors.outline} style={styles.emptySearchIcon} />
-                <Text style={styles.modalEmptyText}>검색 결과와 일치하는 학생이 없습니다.</Text>
-              </View>
-            ) : (
-              <FlatList
-                data={filteredStudents}
-                keyExtractor={(item) => item.id}
-                style={styles.modalList}
-                contentContainerStyle={styles.modalListContent}
-                keyboardShouldPersistTaps="handled"
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={styles.studentSelectItem}
-                    onPress={() => handleSelectStudentForRecord(item.id)}
-                  >
-                    <View style={styles.studentSelectNameRow}>
-                      <Text style={styles.studentSelectName}>{item.name}</Text>
-                    </View>
-                    <Text style={styles.studentSelectSchool}>
-                      {item.school_grade || '학교/학년 미지정'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-                ItemSeparatorComponent={Separator}
-              />
-            )}
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        students={students}
+        onSelect={handleSelectStudentForRecord}
+        onClose={() => setStudentSelectVisible(false)}
+        onNavigateAddStudent={() => navigation.navigate('StudentList')}
+      />
     </SafeAreaView>
   );
 }
@@ -809,138 +613,6 @@ const createStyles = (theme) => StyleSheet.create({
   listContent: {
     paddingBottom: 80,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalOverlayKeyboard: {
-    justifyContent: 'flex-start',
-    paddingTop: Platform.OS === 'android' ? 36 : 48,
-    paddingHorizontal: 14,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  modalContent: {
-    backgroundColor: theme.colors.white,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    height: '75%',
-    padding: 20,
-  },
-  modalContentKeyboard: {
-    borderRadius: 20,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.outline,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: theme.colors.textPrimary,
-  },
-  modalSearchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surfaceVariant,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    height: 42,
-  },
-  searchIcon: {
-    marginRight: 6,
-  },
-  modalSearchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-    paddingVertical: 0,
-  },
-  clearSearchBtn: {
-    padding: 4,
-  },
-  modalList: {
-    flex: 1,
-  },
-  modalListContent: {
-    paddingBottom: 16,
-  },
-  modalEmpty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 40,
-  },
-  emptySearchIcon: {
-    marginBottom: 8,
-  },
-  modalEmptyText: {
-    fontSize: 15,
-    color: theme.colors.textSecondary,
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  modalAddStudentBtn: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: theme.roundness,
-  },
-  modalAddStudentBtnText: {
-    color: theme.colors.white,
-    fontWeight: 'bold',
-  },
-  studentSelectItem: {
-    paddingVertical: 14,
-  },
-  studentSelectNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  studentSelectName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  studentSelectStatusBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
-    marginLeft: 6,
-  },
-  studentSelectBadgeActive: {
-    backgroundColor: '#EFF6FF',
-  },
-  studentSelectBadgePaused: {
-    backgroundColor: '#F3F4F6',
-  },
-  studentSelectStatusBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  studentSelectBadgeTextActive: {
-    color: '#2563EB',
-  },
-  studentSelectBadgeTextPaused: {
-    color: '#6B7280',
-  },
-  studentSelectSchool: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: theme.colors.surfaceVariant,
-  },
   dayContainer: {
     width: 36,
     height: 36,
@@ -983,26 +655,6 @@ const createStyles = (theme) => StyleSheet.create({
     fontSize: 9,
     fontWeight: 'bold',
     color: theme.colors.onSecondaryContainer,
-  },
-  headerRightContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 12,
-    gap: 8,
-  },
-  headerRightWeeklyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surfaceVariant,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 6,
-    gap: 4,
-  },
-  headerRightWeeklyBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
   },
   plannedAgendaCard: {
     borderLeftColor: '#F59E0B',

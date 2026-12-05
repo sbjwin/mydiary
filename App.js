@@ -4,6 +4,7 @@ import { StatusBar, TouchableOpacity, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import CalendarScreen from './src/screens/CalendarScreen';
@@ -50,7 +51,7 @@ function MainTabs({ navigation }) {
           return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
         },
         tabBarActiveTintColor: theme.colors.primary || '#007AFF',
-        tabBarInactiveTintColor: 'gray',
+        tabBarInactiveTintColor: theme.colors.textSecondary || '#64748B',
         tabBarHideOnKeyboard: true,
         headerStyle: {
           backgroundColor: theme.colors.surface || '#FFFFFF',
@@ -125,11 +126,6 @@ function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen
-          name="WeeklyPlan"
-          component={WeeklyPlanScreen}
-          options={{ title: '주간 시간표 및 계획' }}
-        />
-        <Stack.Screen
           name="StudentDetail"
           component={StudentDetailScreen}
           options={{ title: '학생 정보' }}
@@ -151,9 +147,11 @@ function AppNavigator() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AppNavigator />
-    </ThemeProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <ThemeProvider>
+        <AppNavigator />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 

@@ -6,20 +6,21 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Alert,
   KeyboardAvoidingView,
   Keyboard,
   Platform,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Calendar } from 'react-native-calendars';
 import { Database } from '../database/Database';
 import { printStudentProfile, shareStudentProfile } from '../services/PrintService';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { getTodayFormatted } from '../utils/dateUtils';
+import useKeyboardHeight from '../hooks/useKeyboardHeight';
+import StatusBadge from '../components/StatusBadge';
 import StudentStatusModal from '../components/modals/StudentStatusModal';
 import TimePickerModal from '../components/modals/TimePickerModal';
 import RecordPrintModal from '../components/modals/RecordPrintModal';
@@ -85,31 +86,7 @@ export default function StudentDetailScreen() {
   const scrollRef = useRef(null);
   const [showEnrolledDatePicker, setShowEnrolledDatePicker] = useState(false);
   const [activeScheduleIdForTime, setActiveScheduleIdForTime] = useState(null);
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setIsKeyboardVisible(true);
-        if (e?.endCoordinates?.height) {
-          setKeyboardHeight(e.endCoordinates.height);
-        }
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setIsKeyboardVisible(false);
-        setKeyboardHeight(0);
-      }
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
+  const { isKeyboardVisible, keyboardHeight } = useKeyboardHeight();
 
   const scrollContentDynamicStyle = useMemo(() => [
     styles.scrollContent,
@@ -477,7 +454,7 @@ export default function StudentDetailScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardAvoid}
@@ -495,21 +472,11 @@ export default function StudentDetailScreen() {
               <Feather name="award" size={16} color={theme.colors.primary} style={styles.sectionIcon} />
               <Text style={styles.sectionTitle}>수강 상태 및 차수 이력</Text>
             </View>
-            <View
-              style={[
-                styles.statusBadge,
-                status === 'paused' ? styles.statusBadgePaused : styles.statusBadgeActive,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusBadgeText,
-                  status === 'paused' ? styles.statusBadgeTextPaused : styles.statusBadgeTextActive,
-                ]}
-              >
-                {status === 'paused' ? '휴회중' : `${currentTermNumber}차 수강중`}
-              </Text>
-            </View>
+            <StatusBadge
+              status={status === 'paused' ? 'paused' : 'active'}
+              label={status === 'paused' ? '휴회중' : `${currentTermNumber}차 수강중`}
+              size="md"
+            />
           </View>
 
           <View style={styles.cardContainer}>
@@ -658,15 +625,10 @@ export default function StudentDetailScreen() {
             {isEditMode && (
               <View style={styles.headerBtnGroup}>
                 <TouchableOpacity
-                  style={styles.printHeaderBtn}
-                  onPress={() => setPrintModalVisible(true)}
-                >
-                  <Feather name="printer" size={14} color={theme.colors.primary} style={styles.headerBtnIcon} />
-                  <Text style={styles.printHeaderBtnText}>카드 출력</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
                   style={styles.viewRecordHeaderBtn}
                   onPress={() => navigation.navigate('ClassRecord', { studentId })}
+                  accessibilityRole="button"
+                  accessibilityLabel="학생 수업일지 보기"
                 >
                   <Feather name="book-open" size={14} color={theme.colors.primary} style={styles.headerBtnIcon} />
                   <Text style={styles.viewRecordHeaderBtnText}>수업일지</Text>

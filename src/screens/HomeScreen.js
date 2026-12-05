@@ -11,7 +11,16 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Database } from '../database/Database';
 import { useTheme } from '../context/ThemeContext';
-import { DAY_NAMES, getTodayFormatted } from '../utils/dateUtils';
+import { DAY_NAMES, getTodayFormatted, getMondayOfWeek } from '../utils/dateUtils';
+import {
+  printWeeklyReport,
+  shareWeeklyReport,
+  shareWeeklyReportDocx,
+  shareWeeklyReportHwpx,
+} from '../services/PrintService';
+import StatusBadge from '../components/StatusBadge';
+import StudentPickerModal from '../components/modals/StudentPickerModal';
+import WeeklyExportModal from '../components/modals/WeeklyExportModal';
 
 export default function HomeScreen() {
   const { theme } = useTheme();
@@ -21,10 +30,25 @@ export default function HomeScreen() {
 
   const [loading, setLoading] = useState(true);
   const [dailyItems, setDailyItems] = useState([]);
+  const [activeStudents, setActiveStudents] = useState([]);
   const [activeStudentCount, setActiveStudentCount] = useState(0);
   const [pausedStudentCount, setPausedStudentCount] = useState(0);
   const [backupNudge, setBackupNudge] = useState(null);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
+  const [studentPickerVisible, setStudentPickerVisible] = useState(false);
+  const [exportModalVisible, setExportModalVisible] = useState(false);
+  const [activeWeeklyPlan, setActiveWeeklyPlan] = useState(null);
+
+  const currentMonday = useMemo(() => getMondayOfWeek(new Date()), []);
+  const weekTitleInfo = useMemo(() => {
+    const [y, m, d] = currentMonday.split('-').map(Number);
+    const endObj = new Date(y, m - 1, d + 6);
+    const weekNum = Math.ceil(d / 7);
+    return {
+      title: `${y}년 ${m}월 ${weekNum}주차`,
+      range: `${m}/${d} ~ ${endObj.getMonth() + 1}/${endObj.getDate()}`,
+    };
+  }, [currentMonday]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -33,18 +57,35 @@ export default function HomeScreen() {
       // 주간시간표에 계획된 수업 + 실제 작성된 수업 일지 통합 조회
       const items = await Database.getDailyScheduleAndRecords(today);
       const students = await Database.getAllStudents();
+      const weeklyPlan = await Database.getWeeklyPlan(currentMonday);
 
       let active = 0;
       let paused = 0;
+      const activeList = [];
+      const pausedIds = new Set();
+      const pausedNames = new Set();
       (students || []).forEach((s) => {
         if (s.status === 'paused') {
           paused++;
+          pausedIds.add(s.id);
+          if (s.name) pausedNames.add(s.name);
         } else {
           active++;
+          activeList.push(s);
         }
       });
 
+      const filteredPlanItems = (weeklyPlan?.scheduleItems || []).filter((it) => {
+        if (it.studentId && pausedIds.has(it.studentId)) return false;
+        if (!it.studentId && it.studentName && pausedNames.has(it.studentName)) return false;
+        return true;
+      });
+      setActiveWeeklyPlan(
+        weeklyPlan ? { ...weeklyPlan, scheduleItems: filteredPlanItems } : null
+      );
+
       setDailyItems(items || []);
+      setActiveStudents(activeList);
       setActiveStudentCount(active);
       setPausedStudentCount(paused);
 
@@ -65,7 +106,7 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentMonday]);
 
   useEffect(() => {
     if (isFocused) {
@@ -116,32 +157,41 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {/* 실시간 수업 진행 상태 알림 바 */}
+          {/* 실시간 수업 진행 상태 Hero 카드 (브리핑 + 진행률 게이지 통합) */}
           <View style={styles.briefingBanner}>
-            <View style={styles.briefingIconBox}>
-              <Feather
-                name={stats.total > 0 && stats.completed === stats.total ? 'check-circle' : 'activity'}
-                size={18}
-                color={theme.colors.primary}
-              />
-            </View>
-            <View style={styles.briefingTextBox}>
-              {stats.total === 0 ? (
-                <Text style={styles.briefingMainText}>오늘은 예정된 수업 일정이 없습니다.</Text>
-              ) : (
-                <Text style={styles.briefingMainText}>
-                  오늘 수업 <Text style={styles.highlightText}>{stats.total}개</Text> 중{' '}
-                  <Text style={styles.highlightGreen}>{stats.completed}개 완료</Text> ({stats.progressPercent}%)
+            <View style={styles.briefingTopRow}>
+              <View style={styles.briefingIconBox}>
+                <Feather
+                  name={stats.total > 0 && stats.completed === stats.total ? 'check-circle' : 'activity'}
+                  size={20}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.briefingTextBox}>
+                {stats.total === 0 ? (
+                  <Text style={styles.briefingMainText}>오늘은 예정된 수업 일정이 없습니다.</Text>
+                ) : (
+                  <Text style={styles.briefingMainText}>
+                    오늘 수업 <Text style={styles.highlightText}>{stats.total}건</Text> 중{' '}
+                    <Text style={styles.highlightGreen}>{stats.completed}건 일지 완료</Text> ({stats.progressPercent}%)
+                  </Text>
+                )}
+                <Text style={styles.briefingSubText}>
+                  {stats.total === 0
+                    ? '새로운 수업을 등록하거나 오늘 일지를 바로 작성할 수 있습니다.'
+                    : stats.remaining > 0
+                      ? `남은 수업 일지 ${stats.remaining}건이 작성 대기 중입니다.`
+                      : '오늘의 모든 수업 일지 작성을 마쳤습니다.'}
                 </Text>
-              )}
-              <Text style={styles.briefingSubText}>
-                {stats.total === 0
-                  ? '여유로운 하루 보내세요 ☕'
-                  : stats.remaining > 0
-                    ? `앞으로 ${stats.remaining}개의 수업 일지가 대기 중입니다.`
-                    : '오늘의 모든 수업 일지를 완벽히 작성하셨습니다! 🎉'}
-              </Text>
+              </View>
             </View>
+            {stats.total > 0 && (
+              <View style={styles.heroProgressWrap}>
+                <View style={styles.progressBg}>
+                  <View style={[styles.progressBar, { width: `${stats.progressPercent}%` }]} />
+                </View>
+              </View>
+            )}
           </View>
         </View>
 
@@ -184,31 +234,15 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
-        {/* 2. 3단 통계 & 숏컷 메트릭 카드 */}
+        {/* 2. 2단 Bento 요약 카드 (수강생 현황 + 이번 주 보고서 내보내기) */}
         <View style={styles.metricCardRow}>
-          {/* 카드 1: 오늘 수업 현황 */}
-          <View style={[styles.metricCard, styles.metricCardPrimary]}>
-            <View style={styles.metricTop}>
-              <View style={[styles.metricIconWrap, styles.bgIndigoLight]}>
-                <Feather name="calendar" size={18} color="#4F46E5" />
-              </View>
-              <Text style={styles.metricBadgeLabel}>오늘 수업</Text>
-            </View>
-            <View style={styles.metricValueRow}>
-              <Text style={styles.metricBigValue}>{stats.total}</Text>
-              <Text style={styles.metricSubCount}>({stats.completed} 완료)</Text>
-            </View>
-            {/* 미니 프로그레스 게이지 */}
-            <View style={styles.progressBg}>
-              <View style={[styles.progressBar, { width: `${stats.progressPercent}%` }]} />
-            </View>
-          </View>
-
-          {/* 카드 2: 수강생 현황 (재원 / 휴회) */}
+          {/* 카드 1: 수강생 현황 (재원 / 휴회) */}
           <TouchableOpacity
             style={styles.metricCard}
             activeOpacity={0.8}
             onPress={() => navigation.navigate('StudentList')}
+            accessibilityRole="button"
+            accessibilityLabel="수강생 현황 및 주소록 열기"
           >
             <View style={styles.metricTop}>
               <View style={[styles.metricIconWrap, styles.bgEmeraldLight]}>
@@ -221,18 +255,23 @@ export default function HomeScreen() {
               <Text style={styles.metricSubCount}>재원</Text>
               {pausedStudentCount > 0 && (
                 <Text style={styles.metricPausedSubCount}>
-                  {`(${pausedStudentCount} 휴회)`}
+                  {`· ${pausedStudentCount} 휴회`}
                 </Text>
               )}
             </View>
-            <Text style={styles.metricBottomHint}>학생 주소록 관리 ➔</Text>
+            <View style={styles.metricBottomLinkRow}>
+              <Text style={styles.metricBottomHint}>학생 주소록 관리</Text>
+              <Feather name="chevron-right" size={14} color={theme.colors.primary} />
+            </View>
           </TouchableOpacity>
 
-          {/* 카드 3: 주간 보고서 PDF */}
+          {/* 카드 2: 이번 주 업무 보고서 (HWPX · DOCX · PDF 바로 내보내기) */}
           <TouchableOpacity
             style={styles.metricCard}
             activeOpacity={0.8}
-            onPress={() => navigation.navigate('WeeklyPlan')}
+            onPress={() => setExportModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="이번 주 업무 보고서 내보내기"
           >
             <View style={styles.metricTop}>
               <View style={[styles.metricIconWrap, styles.bgAmberLight]}>
@@ -241,9 +280,12 @@ export default function HomeScreen() {
               <Text style={styles.metricBadgeLabel}>주간 보고서</Text>
             </View>
             <View style={styles.metricValueRow}>
-              <Text style={styles.pdfMetricValue}>PDF</Text>
+              <Text style={styles.pdfMetricValue}>HWPX·DOCX·PDF</Text>
             </View>
-            <Text style={styles.metricBottomHint}>A4 서식 출력 ➔</Text>
+            <View style={styles.metricBottomLinkRow}>
+              <Text style={styles.metricBottomHint}>바로 내보내기</Text>
+              <Feather name="share" size={13} color={theme.colors.primary} />
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -324,15 +366,11 @@ export default function HomeScreen() {
                     <View style={styles.scheduleInfo}>
                       <View style={styles.studentNameRow}>
                         <Text style={styles.scheduleStudentName}>{item.studentName}</Text>
-                        <View style={[styles.statusBadge, isDone ? styles.statusBadgeDone : styles.statusBadgePlanned]}>
-                          <Text style={[styles.statusBadgeText, isDone ? styles.statusBadgeTextDone : styles.statusBadgeTextPlanned]}>
-                            {isDone ? '작성 완료 ✅' : '수업 예정 ⏳'}
-                          </Text>
-                        </View>
+                        <StatusBadge status={isDone ? 'done' : 'planned'} size="sm" />
                       </View>
 
                       <View style={styles.courseTagRow}>
-                        <Text style={styles.courseTagText}>{item.course || '과정 미지정'}</Text>
+                        <Text style={styles.courseTagText}>{item.course || '과목 미지정'}</Text>
                         {item.paymentType ? (
                           <Text style={styles.payTagText}>• {item.paymentType}</Text>
                         ) : null}
@@ -374,65 +412,80 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* 4. 모던 빠른 메뉴 (2x2 그리드 타일) */}
+        {/* 4. 실행형 빠른 작업 (하단 탭바 중복 대신 핵심 즉시 작업 배치) */}
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>주요 바로가기</Text>
-          <View style={styles.quickGrid}>
-            {/* 1) 주간 시간표 */}
+          <Text style={styles.sectionTitle}>빠른 실행</Text>
+          <View style={styles.quickActionBar}>
             <TouchableOpacity
-              style={[styles.quickTile, styles.quickTileIndigo]}
+              style={[styles.quickActionTile, styles.quickTilePrimary]}
               activeOpacity={0.8}
-              onPress={() => navigation.navigate('WeeklyPlan')}
+              onPress={() => setStudentPickerVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="오늘 수업 일지 바로 작성"
             >
-              <View style={[styles.tileIconCircle, styles.tileIconIndigo]}>
-                <Feather name="calendar" size={20} color="#FFFFFF" />
+              <View style={[styles.tileIconCircle, styles.tileIconPrimary]}>
+                <Feather name="edit-3" size={18} color={theme.colors.onPrimary} />
               </View>
-              <Text style={styles.tileTitle}>주간 시간표</Text>
-              <Text style={styles.tileSub}>방문 스케줄 & PDF 보고서</Text>
+              <Text style={styles.tileTitle}>일지 바로 작성</Text>
+              <Text style={styles.tileSub}>학생 선택 후 오늘 기록</Text>
             </TouchableOpacity>
 
-            {/* 2) 달력 일지 */}
             <TouchableOpacity
-              style={[styles.quickTile, styles.quickTileEmerald]}
+              style={[styles.quickActionTile, styles.quickTileGreen]}
               activeOpacity={0.8}
-              onPress={() => navigation.navigate('Calendar')}
-            >
-              <View style={[styles.tileIconCircle, styles.tileIconEmerald]}>
-                <Feather name="book-open" size={20} color="#FFFFFF" />
-              </View>
-              <Text style={styles.tileTitle}>달력 수업일지</Text>
-              <Text style={styles.tileSub}>날짜별 수업 진도 기록</Text>
-            </TouchableOpacity>
-
-            {/* 3) 학생 관리 */}
-            <TouchableOpacity
-              style={[styles.quickTile, styles.quickTileGreen]}
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('StudentList')}
+              onPress={() => navigation.navigate('StudentDetail')}
+              accessibilityRole="button"
+              accessibilityLabel="새 학생 등록하기"
             >
               <View style={[styles.tileIconCircle, styles.tileIconGreen]}>
-                <Feather name="users" size={20} color="#FFFFFF" />
+                <Feather name="user-plus" size={18} color="#FFFFFF" />
               </View>
-              <Text style={styles.tileTitle}>학생 주소록</Text>
-              <Text style={styles.tileSub}>수강생 정보 & 기본일정</Text>
+              <Text style={styles.tileTitle}>새 학생 등록</Text>
+              <Text style={styles.tileSub}>프로필 & 정규 일정</Text>
             </TouchableOpacity>
 
-            {/* 4) 클라우드 백업 & 설정 */}
             <TouchableOpacity
-              style={[styles.quickTile, styles.quickTileAmber]}
+              style={[styles.quickActionTile, styles.quickTileAmber]}
               activeOpacity={0.8}
-              onPress={() => navigation.navigate('Settings')}
+              onPress={() => setExportModalVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="이번 주 보고서 내보내기"
             >
               <View style={[styles.tileIconCircle, styles.tileIconAmber]}>
-                <Feather name="cloud" size={20} color="#FFFFFF" />
+                <Feather name="share-2" size={18} color="#FFFFFF" />
               </View>
-              <Text style={styles.tileTitle}>백업 및 설정</Text>
-              <Text style={styles.tileSub}>구글 드라이브 동기화</Text>
+              <Text style={styles.tileTitle}>주간 보고서</Text>
+              <Text style={styles.tileSub}>HWPX·DOCX·PDF 공유</Text>
             </TouchableOpacity>
           </View>
         </View>
 
       </ScrollView>
+
+      <StudentPickerModal
+        visible={studentPickerVisible}
+        students={activeStudents}
+        title="일지를 작성할 학생 선택"
+        onSelect={(student) => {
+          setStudentPickerVisible(false);
+          navigation.navigate('ClassRecord', {
+            studentId: student.id,
+            initialDate: getTodayFormatted(),
+          });
+        }}
+        onClose={() => setStudentPickerVisible(false)}
+        onNavigateAddStudent={() => navigation.navigate('StudentDetail')}
+      />
+
+      <WeeklyExportModal
+        visible={exportModalVisible}
+        onClose={() => setExportModalVisible(false)}
+        weekTitleInfo={weekTitleInfo}
+        onPrint={() => printWeeklyReport(activeWeeklyPlan)}
+        onSharePdf={() => shareWeeklyReport(activeWeeklyPlan)}
+        onShareDocx={() => shareWeeklyReportDocx(activeWeeklyPlan)}
+        onShareHwpx={() => shareWeeklyReportHwpx(activeWeeklyPlan)}
+      />
     </View>
   );
 }
@@ -484,8 +537,6 @@ const createStyles = (theme) => StyleSheet.create({
     color: '#475569',
   },
   briefingBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: '#FFFFFF',
     padding: 14,
     borderRadius: 14,
@@ -496,7 +547,15 @@ const createStyles = (theme) => StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 6,
     elevation: 2,
+    gap: 10,
+  },
+  briefingTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
+  },
+  heroProgressWrap: {
+    paddingTop: 2,
   },
   briefingIconBox: {
     width: 38,
@@ -563,7 +622,7 @@ const createStyles = (theme) => StyleSheet.create({
     justifyContent: 'center',
   },
   metricBadgeLabel: {
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '700',
     color: '#64748B',
   },
@@ -600,11 +659,16 @@ const createStyles = (theme) => StyleSheet.create({
     backgroundColor: theme.colors.primary,
     borderRadius: 2,
   },
+  metricBottomLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2,
+  },
   metricBottomHint: {
-    fontSize: 9.5,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.colors.primary,
-    marginTop: 2,
   },
   sectionContainer: {
     marginBottom: 22,
@@ -805,35 +869,44 @@ const createStyles = (theme) => StyleSheet.create({
     color: '#DC2626',
     fontWeight: '600',
   },
-  quickGrid: {
+  quickActionBar: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
+    gap: 10,
+    marginTop: 10,
   },
-  quickTile: {
-    width: '48%',
-    padding: 14,
+  quickActionTile: {
+    flex: 1,
+    padding: 12,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    minHeight: 96,
+  },
+  quickTilePrimary: {
+    backgroundColor: theme.colors.secondaryContainer,
+    borderColor: theme.colors.primary + '35',
+  },
+  tileIconPrimary: {
+    backgroundColor: theme.colors.primary,
   },
   tileIconCircle: {
-    width: 38,
-    height: 38,
+    width: 34,
+    height: 34,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   tileTitle: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#0F172A',
     marginBottom: 2,
   },
   tileSub: {
-    fontSize: 10.5,
+    fontSize: 11.5,
     color: '#64748B',
+    lineHeight: 15,
   },
   bgIndigoLight: {
     backgroundColor: '#EEF2FF',
@@ -845,7 +918,7 @@ const createStyles = (theme) => StyleSheet.create({
     backgroundColor: '#FFFBEB',
   },
   pdfMetricValue: {
-    fontSize: 18,
+    fontSize: 14.5,
     fontWeight: '800',
     color: '#B45309',
   },

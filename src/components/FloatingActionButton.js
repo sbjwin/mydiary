@@ -19,6 +19,7 @@ export default function FloatingActionButton({
   labelStyle,
   style,
   testID,
+  accessibilityLabel,
 }) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
@@ -38,6 +39,8 @@ export default function FloatingActionButton({
       onPress={onPress}
       activeOpacity={0.8}
       testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label || '추가'}
     >
       {!!icon && (
         <Feather

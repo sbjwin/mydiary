@@ -14,6 +14,7 @@ import { Database } from '../database/Database';
 import { GoogleDriveService } from '../services/GoogleDriveService';
 import { theme as defaultTheme } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import SegmentedControl from '../components/SegmentedControl';
 
 export default function SettingsScreen({ navigation }) {
   const { theme: activeTheme, currentThemeId, setThemeId, presets } = useTheme();
@@ -144,55 +145,15 @@ export default function SettingsScreen({ navigation }) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       {/* 상단 서브 탭 (세그먼트 컨트롤) */}
-      <View style={styles.segmentContainer}>
-        <TouchableOpacity
-          style={[
-            styles.segmentBtn,
-            activeTab === 'backup' && styles.segmentBtnActive,
-          ]}
-          onPress={() => setActiveTab('backup')}
-          activeOpacity={0.7}
-        >
-          <Feather
-            name="database"
-            size={16}
-            color={activeTab === 'backup' ? currentTheme.colors.primary : currentTheme.colors.textSecondary}
-            style={styles.segmentIcon}
-          />
-          <Text
-            style={[
-              styles.segmentText,
-              activeTab === 'backup' && [styles.segmentTextActive, { color: currentTheme.colors.primary }],
-            ]}
-          >
-            계정 및 백업
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.segmentBtn,
-            activeTab === 'theme' && styles.segmentBtnActive,
-          ]}
-          onPress={() => setActiveTab('theme')}
-          activeOpacity={0.7}
-        >
-          <Feather
-            name="droplet"
-            size={16}
-            color={activeTab === 'theme' ? currentTheme.colors.primary : currentTheme.colors.textSecondary}
-            style={styles.segmentIcon}
-          />
-          <Text
-            style={[
-              styles.segmentText,
-              activeTab === 'theme' && [styles.segmentTextActive, { color: currentTheme.colors.primary }],
-            ]}
-          >
-            테마 색상 설정
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <SegmentedControl
+        style={styles.segmentContainer}
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          { value: 'backup', label: '계정 및 백업', icon: 'database' },
+          { value: 'theme', label: '화면 테마', icon: 'droplet' },
+        ]}
+      />
 
       {/* 탭 1: 구글 계정 연결 / 데이터 백업 및 복원 */}
       {activeTab === 'backup' && (
@@ -258,27 +219,6 @@ export default function SettingsScreen({ navigation }) {
                 <Text style={styles.buttonText}>구글 드라이브에서 복원</Text>
               </TouchableOpacity>
             </View>
-          </View>
-
-          {/* 3. 도움말 및 앱 정보 카드 */}
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Feather name="info" size={18} color={currentTheme.colors.primary} style={styles.cardHeaderIcon} />
-              <Text style={styles.cardTitle}>도움말 및 앱 정보</Text>
-            </View>
-            <Text style={styles.cardDescription}>
-              앱의 주요 기능 사용법, 팁, 만든 사람(개발자) 정보 및 자주 묻는 질문을 확인합니다.
-            </Text>
-
-            <TouchableOpacity
-              style={styles.helpButton}
-              onPress={() => navigation.navigate('Help')}
-              disabled={loading}
-            >
-              <Feather name="book-open" size={18} color={currentTheme.colors.primary} style={styles.cardHeaderIcon} />
-              <Text style={styles.helpButtonText}>사용법 및 만든 사람 보기</Text>
-              <Feather name="chevron-right" size={18} color={currentTheme.colors.primary} />
-            </TouchableOpacity>
           </View>
         </View>
       )}
@@ -378,6 +318,29 @@ export default function SettingsScreen({ navigation }) {
         </View>
       )}
 
+      {/* 공용 하단 섹션: 도움말 및 앱 정보 */}
+      <View style={[styles.card, styles.aboutSectionCard]}>
+        <View style={styles.cardHeader}>
+          <Feather name="info" size={18} color={currentTheme.colors.primary} style={styles.cardHeaderIcon} />
+          <Text style={styles.cardTitle}>도움말 및 앱 정보</Text>
+        </View>
+        <Text style={styles.cardDescription}>
+          앱의 주요 기능 사용법, 팁, 만든 사람(개발자) 정보 및 자주 묻는 질문을 확인합니다.
+        </Text>
+
+        <TouchableOpacity
+          style={styles.helpButton}
+          onPress={() => navigation.navigate('Help')}
+          disabled={loading}
+          accessibilityRole="button"
+          accessibilityLabel="사용법 및 만든 사람 보기"
+        >
+          <Feather name="book-open" size={18} color={currentTheme.colors.primary} style={styles.cardHeaderIcon} />
+          <Text style={styles.helpButtonText}>사용법 및 만든 사람 보기</Text>
+          <Feather name="chevron-right" size={18} color={currentTheme.colors.primary} />
+        </TouchableOpacity>
+      </View>
+
       {loading && (
         <View style={styles.loadingOverlay}>
           <ActivityIndicator size="large" color={currentTheme.colors.primary} />
@@ -390,38 +353,10 @@ export default function SettingsScreen({ navigation }) {
 
 const createStyles = (theme) => StyleSheet.create({
   segmentContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#E8ECF0',
-    borderRadius: 12,
-    padding: 4,
     marginBottom: 18,
   },
-  segmentBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 9,
-  },
-  segmentBtnActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  segmentIcon: {
-    marginRight: 6,
-  },
-  segmentText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  segmentTextActive: {
-    fontWeight: 'bold',
+  aboutSectionCard: {
+    marginTop: 4,
   },
 
   previewCard: {

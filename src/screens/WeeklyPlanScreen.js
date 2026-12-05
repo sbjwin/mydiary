@@ -6,13 +6,12 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   ActivityIndicator,
   Alert,
   Linking,
   Platform,
-  Keyboard,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Database } from '../database/Database';
@@ -20,6 +19,9 @@ import { getMondayOfWeek, getDateFromMondayOffset, getTodayFormatted } from '../
 import { formatPhoneInfo } from '../utils/stringUtils';
 import { printWeeklyReport, shareWeeklyReport, shareWeeklyReportDocx, shareWeeklyReportHwpx } from '../services/PrintService';
 import { useTheme } from '../context/ThemeContext';
+import useKeyboardHeight from '../hooks/useKeyboardHeight';
+import SegmentedControl from '../components/SegmentedControl';
+import StatusBadge from '../components/StatusBadge';
 import CallManageModal from '../components/modals/CallManageModal';
 import WeeklyExportModal from '../components/modals/WeeklyExportModal';
 import ScheduleEditModal from '../components/modals/ScheduleEditModal';
@@ -85,32 +87,8 @@ export default function WeeklyPlanScreen() {
   const [formDayOfWeek, setFormDayOfWeek] = useState(1);
   const [formStartTime, setFormStartTime] = useState('10:00');
   const [formStatusNote, setFormStatusNote] = useState('');
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const mainScrollRef = useRef(null);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setIsKeyboardVisible(true);
-        if (e?.endCoordinates?.height) {
-          setKeyboardHeight(e.endCoordinates.height);
-        }
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setIsKeyboardVisible(false);
-        setKeyboardHeight(0);
-      }
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
+  const { isKeyboardVisible, keyboardHeight } = useKeyboardHeight();
 
   const mainScrollContentDynamicStyle = useMemo(() => [
     styles.mainScrollContent,
@@ -176,6 +154,9 @@ export default function WeeklyPlanScreen() {
   const handleThisWeek = () => {
     setCurrentMonday(getMondayOfWeek(new Date()));
   };
+
+  const thisWeekMonday = useMemo(() => getMondayOfWeek(new Date()), []);
+  const isCurrentWeek = currentMonday === thisWeekMonday;
 
   // 주차 타이틀 포맷팅 (예: 2026년 8월 3주차 (8/17 ~ 8/23))
   const weekTitleInfo = useMemo(() => {
@@ -519,7 +500,7 @@ export default function WeeklyPlanScreen() {
   // 전화 관리 항목 추가
   const handleAddCallItem = async () => {
     if (!callName.trim()) {
-      Alert.alert('알림', '회원 이름을 입력해 주세요.');
+      Alert.alert('알림', '학생 이름을 입력해 주세요.');
       return;
     }
 
@@ -645,20 +626,46 @@ export default function WeeklyPlanScreen() {
   }, [activeScheduleItems, selectedDayOffset]);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       {/* 1. 상단 주차 네비게이션 및 액션 바 */}
       <View style={styles.topControlBar}>
         <View style={styles.weekNavContainer}>
-          <TouchableOpacity style={styles.navArrowBtn} onPress={handlePrevWeek}>
+          <TouchableOpacity
+            style={styles.navArrowBtn}
+            onPress={handlePrevWeek}
+            accessibilityRole="button"
+            accessibilityLabel="이전 주"
+          >
             <Feather name="chevron-left" size={20} color={theme.colors.textPrimary} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.weekTitleBox} onPress={handleThisWeek}>
+          <TouchableOpacity
+            style={styles.weekTitleBox}
+            onPress={handleThisWeek}
+            accessibilityRole="button"
+            accessibilityLabel={isCurrentWeek ? '현재 이번 주 시간표' : '이번 주로 돌아가기'}
+          >
             <Text style={styles.weekMainTitle}>{weekTitleInfo.title}</Text>
-            <Text style={styles.weekSubRange}>{weekTitleInfo.range} (이번 주)</Text>
+            <View style={styles.weekSubRow}>
+              <Text style={styles.weekSubRange}>{weekTitleInfo.range}</Text>
+              {isCurrentWeek ? (
+                <View style={styles.currentWeekBadge}>
+                  <Text style={styles.currentWeekBadgeText}>이번 주</Text>
+                </View>
+              ) : (
+                <View style={styles.goTodayPill}>
+                  <Text style={styles.goTodayPillText}>이번 주로</Text>
+                </View>
+              )}
+            </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navArrowBtn} onPress={handleNextWeek}>
+          <TouchableOpacity
+            style={styles.navArrowBtn}
+            onPress={handleNextWeek}
+            accessibilityRole="button"
+            accessibilityLabel="다음 주"
+          >
             <Feather name="chevron-right" size={20} color={theme.colors.textPrimary} />
           </TouchableOpacity>
         </View>
@@ -666,71 +673,59 @@ export default function WeeklyPlanScreen() {
         <TouchableOpacity
           style={styles.pdfReportBtn}
           onPress={() => setPdfModalVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="주간 보고서 내보내기"
         >
           <Feather name="file-text" size={16} color={theme.colors.onPrimary} />
-          <Text style={styles.pdfReportBtnText}>보고서 내보내기</Text>
+          <Text style={styles.pdfReportBtnText}>내보내기</Text>
         </TouchableOpacity>
       </View>
 
-      {/* 2. 뷰 모드 전환 탭 (타임테이블 vs 요일별 타임라인) */}
-      <View style={styles.viewModeToggleRow}>
-        <TouchableOpacity
-          style={[styles.modeTab, viewMode === 'table' && styles.modeTabActive]}
-          onPress={() => setViewMode('table')}
-        >
-          <MaterialCommunityIcons
-            name="table"
-            size={16}
-            color={viewMode === 'table' ? theme.colors.primary : theme.colors.textSecondary}
-          />
-          <Text style={[styles.modeTabText, viewMode === 'table' && styles.modeTabTextActive]}>
-            주간 전체 표 (PDF 서식)
-          </Text>
-        </TouchableOpacity>
+      {/* 2. 뷰 모드 전환 탭 & 빠른 작업 바 통합 */}
+      <View style={styles.controlsGroupBar}>
+        <SegmentedControl
+          value={viewMode}
+          onChange={setViewMode}
+          options={[
+            { value: 'table', label: '주간 전체 표', icon: 'table', iconFamily: 'material' },
+            { value: 'timeline', label: '요일별 타임라인', icon: 'list' },
+          ]}
+        />
 
-        <TouchableOpacity
-          style={[styles.modeTab, viewMode === 'timeline' && styles.modeTabActive]}
-          onPress={() => setViewMode('timeline')}
-        >
-          <Feather
-            name="list"
-            size={16}
-            color={viewMode === 'timeline' ? theme.colors.primary : theme.colors.textSecondary}
-          />
-          <Text style={[styles.modeTabText, viewMode === 'timeline' && styles.modeTabTextActive]}>
-            요일별 상세 보기
-          </Text>
-        </TouchableOpacity>
-      </View>
+        <View style={styles.quickActionRow}>
+          <TouchableOpacity
+            style={styles.quickActionBtn}
+            onPress={handleCopyPrevWeek}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="지난주 시간표 복사"
+          >
+            <Feather name="copy" size={13} color={theme.colors.primary} />
+            <Text style={styles.quickActionBtnText}>지난주 복사</Text>
+          </TouchableOpacity>
 
-      {/* 2.5. 시간표 빠른 작업 바 (지난주 복사 / 기본 일정 불러오기 / 수업 추가) */}
-      <View style={styles.quickActionRow}>
-        <TouchableOpacity
-          style={styles.quickActionBtn}
-          onPress={handleCopyPrevWeek}
-          activeOpacity={0.7}
-        >
-          <Feather name="copy" size={13} color={theme.colors.primary} />
-          <Text style={styles.quickActionBtnText}>지난주 시간표 복사</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickActionBtn}
+            onPress={handleLoadDefaultSchedule}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="학생 기본 일정 불러오기"
+          >
+            <Feather name="download-cloud" size={13} color={theme.colors.primary} />
+            <Text style={styles.quickActionBtnText}>기본 일정 불러오기</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.quickActionBtn}
-          onPress={handleLoadDefaultSchedule}
-          activeOpacity={0.7}
-        >
-          <Feather name="download-cloud" size={13} color={theme.colors.secondary || '#4F46E5'} />
-          <Text style={styles.quickActionBtnText}>기본 일정 불러오기</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.quickActionBtn, styles.quickActionAddBtn]}
-          onPress={() => openAddModal(selectedDayOffset + 1, 10)}
-          activeOpacity={0.7}
-        >
-          <Feather name="plus-circle" size={13} color={theme.colors.onPrimary} />
-          <Text style={styles.quickActionAddBtnText}>새 수업 등록</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.quickActionBtn, styles.quickActionAddBtn]}
+            onPress={() => openAddModal(selectedDayOffset + 1, 10)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="새 수업 등록"
+          >
+            <Feather name="plus-circle" size={13} color={theme.colors.onPrimary} />
+            <Text style={styles.quickActionAddBtnText}>수업 등록</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {loading ? (
@@ -942,13 +937,6 @@ export default function WeeklyPlanScreen() {
                 <Text style={styles.timelineSectionTitle}>
                   {DAY_LABELS[selectedDayOffset]}요일 수업 목록 ({getDayDateString(selectedDayOffset + 1)})
                 </Text>
-                <TouchableOpacity
-                  style={styles.addTimelineBtn}
-                  onPress={() => openAddModal(selectedDayOffset + 1, 10)}
-                >
-                  <Feather name="plus" size={14} color={theme.colors.primary} />
-                  <Text style={styles.addTimelineBtnText}>수업 추가</Text>
-                </TouchableOpacity>
               </View>
 
               {selectedDayItems.length === 0 ? (
@@ -956,24 +944,8 @@ export default function WeeklyPlanScreen() {
                   <Feather name="calendar" size={32} color={theme.colors.outline} />
                   <Text style={styles.emptyTimelineTitle}>예정된 수업이 없습니다.</Text>
                   <Text style={styles.emptyTimelineSub}>
-                    새로운 수업 일정을 등록하거나 지난주 시간표를 복사해 올 수 있습니다.
+                    상단의 [수업 등록] 또는 [지난주 복사]를 통해 일정을 채울 수 있습니다.
                   </Text>
-                  <View style={styles.emptyTimelineBtnRow}>
-                    <TouchableOpacity
-                      style={styles.emptySubBtn}
-                      onPress={handleCopyPrevWeek}
-                    >
-                      <Feather name="copy" size={13} color={theme.colors.primary} />
-                      <Text style={styles.emptySubBtnText}>지난주 시간표 복사</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.emptyAddBtn}
-                      onPress={() => openAddModal(selectedDayOffset + 1, 10)}
-                    >
-                      <Feather name="plus" size={13} color={theme.colors.onPrimary} />
-                      <Text style={styles.emptyAddBtnText}>+ 새 수업 추가</Text>
-                    </TouchableOpacity>
-                  </View>
                 </View>
               ) : (
                 selectedDayItems.map((item) => {
@@ -989,14 +961,12 @@ export default function WeeklyPlanScreen() {
                           </Text>
                         </View>
                         <Text style={styles.timelineStudentName}>{item.studentName}</Text>
-                        <View style={[styles.statusBadge, isDone ? styles.statusBadgeDone : styles.statusBadgePlanned]}>
-                          <Text style={[styles.statusBadgeText, isDone ? styles.statusBadgeTextDone : styles.statusBadgeTextPlanned]}>
-                            {isDone ? '작성 완료 ✅' : '수업 예정 ⏳'}
-                          </Text>
-                        </View>
+                        <StatusBadge status={isDone ? 'done' : 'planned'} size="sm" />
                         <TouchableOpacity
                           style={styles.cardEditBtn}
                           onPress={() => openEditModal(item)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${item.studentName} 수업 편집`}
                         >
                           <Feather name="edit-2" size={15} color={theme.colors.textSecondary} />
                         </TouchableOpacity>
@@ -1143,7 +1113,7 @@ export default function WeeklyPlanScreen() {
                 {/* 전화 관리 테이블 */}
                 <View style={styles.callSection}>
                   <View style={styles.callHeaderRow}>
-                    <Text style={styles.callHeaderTitle}>전화 관리 (3개월 미만 회원 2회)</Text>
+                    <Text style={styles.callHeaderTitle}>전화 관리 (3개월 미만 학생 2회)</Text>
                     <TouchableOpacity
                       style={styles.addCallBtn}
                       onPress={() => setCallModalVisible(true)}
@@ -1257,15 +1227,43 @@ const createStyles = (theme) => StyleSheet.create({
   weekTitleBox: {
     alignItems: 'center',
   },
+  weekSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
   weekMainTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: theme.colors.textPrimary,
   },
   weekSubRange: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
+    color: theme.colors.textSecondary,
+  },
+  currentWeekBadge: {
+    backgroundColor: theme.colors.secondaryContainer,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+  },
+  currentWeekBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
     color: theme.colors.primary,
+  },
+  goTodayPill: {
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  goTodayPillText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: theme.colors.onPrimary,
   },
   pdfReportBtn: {
     flexDirection: 'row',
@@ -1286,49 +1284,20 @@ const createStyles = (theme) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  viewModeToggleRow: {
-    flexDirection: 'row',
+  controlsGroupBar: {
     backgroundColor: theme.colors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.outline + '20',
+    borderBottomColor: theme.colors.outline + '30',
     gap: 8,
-  },
-  modeTab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: theme.colors.surfaceVariant + '50',
-    gap: 6,
-  },
-  modeTabActive: {
-    backgroundColor: theme.colors.primary + '15',
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-  },
-  modeTabText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  modeTabTextActive: {
-    color: theme.colors.primary,
-    fontWeight: '700',
   },
   quickActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#F1F5F9',
     gap: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.outline + '20',
   },
   quickActionBtn: {
     flex: 1,
@@ -1336,15 +1305,16 @@ const createStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
+    minHeight: 38,
     paddingVertical: 7,
     paddingHorizontal: 6,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 8,
+    backgroundColor: theme.colors.surfaceVariant,
+    borderRadius: 9,
     borderWidth: 1,
-    borderColor: theme.colors.outline + '40',
+    borderColor: theme.colors.outline + '55',
   },
   quickActionBtnText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
     color: theme.colors.textPrimary,
   },
@@ -1353,7 +1323,7 @@ const createStyles = (theme) => StyleSheet.create({
     borderColor: theme.colors.primary,
   },
   quickActionAddBtnText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
     color: theme.colors.onPrimary,
   },
@@ -1444,7 +1414,7 @@ const createStyles = (theme) => StyleSheet.create({
     borderRightColor: '#E2E8F0',
   },
   timeCellText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: '#475569',
   },
@@ -1484,16 +1454,16 @@ const createStyles = (theme) => StyleSheet.create({
     marginBottom: 2,
   },
   cellItemTitle: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '800',
     color: '#1E3A8A',
   },
   cellItemSubject: {
-    fontSize: 9.5,
+    fontSize: 10.5,
     color: '#2563EB',
   },
   cellItemNote: {
-    fontSize: 9,
+    fontSize: 10.5,
     color: '#DC2626',
     fontWeight: '700',
   },
@@ -1581,11 +1551,11 @@ const createStyles = (theme) => StyleSheet.create({
     color: '#2563EB',
   },
   sundayAddrText: {
-    fontSize: 9.5,
+    fontSize: 11,
     color: '#4B5563',
   },
   sundayNoteText: {
-    fontSize: 9.5,
+    fontSize: 11,
     color: '#DC2626',
     fontWeight: '700',
     marginTop: 2,
@@ -1807,12 +1777,14 @@ const createStyles = (theme) => StyleSheet.create({
   },
   callSmallBtn: {
     backgroundColor: theme.colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    minHeight: 32,
+    justifyContent: 'center',
   },
   callSmallBtnText: {
-    fontSize: 10,
+    fontSize: 11.5,
     fontWeight: '700',
     color: theme.colors.onPrimary,
   },

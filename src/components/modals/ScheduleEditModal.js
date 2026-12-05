@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Modal,
   View,
@@ -10,12 +10,13 @@ import {
   Keyboard,
   Platform,
   StyleSheet,
-  useWindowDimensions,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 import TimePickerModal from './TimePickerModal';
+import StudentPickerModal from './StudentPickerModal';
 
 const DEFAULT_DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -53,12 +54,8 @@ export default function ScheduleEditModal({
   const theme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const { height: screenHeight } = useWindowDimensions();
   const [studentPickerVisible, setStudentPickerVisible] = useState(false);
-  const [studentSearchQuery, setStudentSearchQuery] = useState('');
   const [timePickerVisible, setTimePickerVisible] = useState(false);
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const editModalScrollRef = useRef(null);
   const focusedModalFieldRef = useRef(null);
@@ -66,39 +63,26 @@ export default function ScheduleEditModal({
   useEffect(() => {
     if (!visible) {
       setStudentPickerVisible(false);
-      setStudentSearchQuery('');
       setTimePickerVisible(false);
     }
   }, [visible]);
 
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setIsKeyboardVisible(true);
-        if (e?.endCoordinates?.height) {
-          setKeyboardHeight(e.endCoordinates.height);
-        }
-        if (focusedModalFieldRef.current === 'bottom') {
-          setTimeout(() => {
-            editModalScrollRef.current?.scrollToEnd({ animated: true });
-          }, 80);
-        }
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setIsKeyboardVisible(false);
-        setKeyboardHeight(0);
-        focusedModalFieldRef.current = null;
-      }
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
+  const handleKeyboardShow = useCallback(() => {
+    if (focusedModalFieldRef.current === 'bottom') {
+      setTimeout(() => {
+        editModalScrollRef.current?.scrollToEnd({ animated: true });
+      }, 80);
+    }
   }, []);
+
+  const handleKeyboardHide = useCallback(() => {
+    focusedModalFieldRef.current = null;
+  }, []);
+
+  const { isKeyboardVisible, keyboardHeight } = useKeyboardHeight({
+    onShow: handleKeyboardShow,
+    onHide: handleKeyboardHide,
+  });
 
   const editModalScrollContentDynamicStyle = useMemo(() => [
     styles.modalScrollContent,
@@ -106,57 +90,6 @@ export default function ScheduleEditModal({
       paddingBottom: Platform.OS === 'android' ? Math.max(keyboardHeight * 0.6, 120) : 48,
     },
   ], [styles.modalScrollContent, isKeyboardVisible, keyboardHeight]);
-
-  // 필터링된 학생 목록 (이름, 학교/학년, 전화번호 검색 + 가나다 오름차순 정렬)
-  const filteredStudents = useMemo(() => {
-    const list = [...students].sort((a, b) =>
-      (a.name || '').localeCompare(b.name || '', 'ko')
-    );
-    const trimmed = studentSearchQuery.trim();
-    if (!trimmed) return list;
-    const q = trimmed.toLowerCase();
-    const numericQ = q.replace(/-/g, '');
-    return list.filter((s) => {
-      const nameMatch = (s.name || '').toLowerCase().includes(q);
-      const gradeMatch = (s.school_grade || '').toLowerCase().includes(q);
-      const mobileDigits = (s.mobile_phone || '').replace(/-/g, '').toLowerCase();
-      const phoneDigits = (s.phone_number || '').replace(/-/g, '').toLowerCase();
-      const mobileMatch =
-        (s.mobile_phone || '').toLowerCase().includes(q) ||
-        (numericQ && mobileDigits.includes(numericQ));
-      const phoneMatch =
-        (s.phone_number || '').toLowerCase().includes(q) ||
-        (numericQ && phoneDigits.includes(numericQ));
-      return nameMatch || gradeMatch || mobileMatch || phoneMatch;
-    });
-  }, [students, studentSearchQuery]);
-
-  const studentPickerContainerStyle = useMemo(() => {
-    if (!isKeyboardVisible) {
-      return [styles.studentPickerOverlay, styles.studentPickerOverlayCentered];
-    }
-    return [
-      styles.studentPickerOverlay,
-      styles.studentPickerOverlayKeyboard,
-    ];
-  }, [styles.studentPickerOverlay, styles.studentPickerOverlayCentered, styles.studentPickerOverlayKeyboard, isKeyboardVisible]);
-
-  const studentPickerContentStyle = useMemo(() => {
-    if (!isKeyboardVisible) {
-      return [
-        styles.pickerModalContent,
-        styles.pickerModalContentCentered,
-        { maxHeight: Math.min(screenHeight * 0.75, 520) },
-      ];
-    }
-    const safeTop = Platform.OS === 'android' ? 36 : 48;
-    const availableHeight = screenHeight - keyboardHeight - safeTop - 20;
-    return [
-      styles.pickerModalContent,
-      styles.pickerModalContentKeyboard,
-      { maxHeight: Math.max(availableHeight, 240) },
-    ];
-  }, [styles.pickerModalContent, styles.pickerModalContentCentered, styles.pickerModalContentKeyboard, isKeyboardVisible, keyboardHeight, screenHeight]);
 
   return (
     <>
@@ -210,10 +143,7 @@ export default function ScheduleEditModal({
                   <Text style={styles.formLabel}>학생 선택 <Text style={styles.reqStar}>*</Text></Text>
                   <TouchableOpacity
                     style={styles.studentPickerBtn}
-                    onPress={() => {
-                      setStudentSearchQuery('');
-                      setStudentPickerVisible(true);
-                    }}
+                    onPress={() => setStudentPickerVisible(true)}
                   >
                     <Text style={formStudentName ? styles.studentPickerText : styles.studentPickerPlaceholder}>
                       {formStudentName || '학생 주소록에서 선택하기'}
@@ -389,109 +319,16 @@ export default function ScheduleEditModal({
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* 학생 선택 팝업 모달 */}
-      <Modal
-        animationType="fade"
-        transparent={true}
+      {/* 공용 학생 선택 팝업 모달 */}
+      <StudentPickerModal
         visible={studentPickerVisible}
-        onRequestClose={() => {
-          if (isKeyboardVisible) {
-            Keyboard.dismiss();
-          } else {
-            setStudentPickerVisible(false);
-          }
+        students={students}
+        onSelect={(s) => {
+          setStudentPickerVisible(false);
+          if (onSelectStudent) onSelectStudent(s);
         }}
-        statusBarTranslucent
-      >
-        <View style={studentPickerContainerStyle}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFillObject}
-            activeOpacity={1}
-            onPress={() => {
-              if (isKeyboardVisible) {
-                Keyboard.dismiss();
-              } else {
-                setStudentPickerVisible(false);
-              }
-            }}
-          />
-
-          <View style={studentPickerContentStyle} onStartShouldSetResponder={() => true}>
-            <View style={styles.modalHeader}>
-              <View style={styles.studentPickerTitleRow}>
-                <Feather name="users" size={18} color={theme.colors.primary} />
-                <Text style={styles.modalTitle}>학생 선택</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setStudentPickerVisible(false);
-                }}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Feather name="x" size={20} color={theme.colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.searchBar}>
-              <Feather name="search" size={16} color={theme.colors.primary} />
-              <TextInput
-                style={styles.searchInput}
-                value={studentSearchQuery}
-                onChangeText={setStudentSearchQuery}
-                placeholder="학생 이름, 학교, 전화번호 검색..."
-                placeholderTextColor={theme.colors.outline}
-                autoCorrect={false}
-                returnKeyType="search"
-              />
-              {studentSearchQuery.length > 0 && (
-                <TouchableOpacity
-                  onPress={() => setStudentSearchQuery('')}
-                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                >
-                  <Feather name="x-circle" size={16} color={theme.colors.textSecondary} />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            <ScrollView
-              style={styles.studentListScroll}
-              contentContainerStyle={styles.studentListScrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={true}
-            >
-              {filteredStudents.length === 0 ? (
-                <View style={styles.studentPickerEmpty}>
-                  <Feather name="search" size={24} color={theme.colors.outline} />
-                  <Text style={styles.studentPickerEmptyText}>
-                    {studentSearchQuery ? '일치하는 학생이 없습니다.' : '등록된 학생이 없습니다.'}
-                  </Text>
-                </View>
-              ) : (
-                filteredStudents.map((s) => (
-                  <TouchableOpacity
-                    key={s.id}
-                    style={styles.studentItemRow}
-                    onPress={() => {
-                      Keyboard.dismiss();
-                      setStudentPickerVisible(false);
-                      if (onSelectStudent) onSelectStudent(s);
-                    }}
-                  >
-                    <View style={styles.studentItemInfo}>
-                      <Text style={styles.studentItemName}>{s.name}</Text>
-                      <Text style={styles.studentItemSub}>
-                        {s.school_grade || '학년 미지정'} | {s.study_method || '방문'}
-                      </Text>
-                    </View>
-                    <Feather name="chevron-right" size={18} color={theme.colors.outline} />
-                  </TouchableOpacity>
-                ))
-              )}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setStudentPickerVisible(false)}
+      />
 
       {/* 시작 시간 GUI 선택 팝업 */}
       <TimePickerModal
@@ -710,93 +547,6 @@ const createStyles = (theme) => StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: theme.colors.onPrimary,
-  },
-  studentPickerOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    paddingHorizontal: 18,
-  },
-  studentPickerOverlayCentered: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  studentPickerOverlayKeyboard: {
-    justifyContent: 'flex-start',
-    paddingTop: Platform.OS === 'android' ? 36 : 48,
-  },
-  pickerModalContent: {
-    width: '100%',
-    backgroundColor: theme.colors.white,
-    borderRadius: 16,
-    padding: 18,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 8,
-  },
-  pickerModalContentCentered: {
-    borderRadius: 16,
-  },
-  pickerModalContentKeyboard: {
-    borderRadius: 16,
-  },
-  studentPickerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surfaceVariant + '60',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    marginBottom: 10,
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-  },
-  studentListScroll: {
-    flexShrink: 1,
-  },
-  studentListScrollContent: {
-    paddingBottom: 8,
-  },
-  studentPickerEmpty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 32,
-    gap: 8,
-  },
-  studentPickerEmptyText: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-  },
-  studentItemRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surfaceVariant,
-  },
-  studentItemInfo: {
-    flex: 1,
-  },
-  studentItemName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  studentItemSub: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
   },
 });
 

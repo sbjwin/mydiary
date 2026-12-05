@@ -9,6 +9,9 @@ import FloatingActionButton from '../src/components/FloatingActionButton';
 import TimePickerModal from '../src/components/modals/TimePickerModal';
 import RecordPrintModal from '../src/components/modals/RecordPrintModal';
 import ScheduleEditModal from '../src/components/modals/ScheduleEditModal';
+import SegmentedControl from '../src/components/SegmentedControl';
+import StudentPickerModal from '../src/components/modals/StudentPickerModal';
+import WeeklyExportModal from '../src/components/modals/WeeklyExportModal';
 
 describe('공통 컴포넌트 단위 테스트', () => {
   test('Separator 컴포넌트가 오류 없이 렌더링되어야 함', () => {
@@ -79,7 +82,11 @@ describe('공통 컴포넌트 단위 테스트', () => {
         );
       });
       expect(component).toBeDefined();
-      expect(component.toJSON()).toBeTruthy();
+      const treeStr = JSON.stringify(component.toJSON());
+      expect(treeStr).toBeTruthy();
+      if (status === 'paused') {
+        expect(treeStr).toContain('휴회');
+      }
     });
   });
 
@@ -205,6 +212,59 @@ describe('공통 컴포넌트 단위 테스트', () => {
     expect(hiddenModal).toBeDefined();
     expect(visibleModal).toBeDefined();
     expect(visibleModal.toJSON()).toBeTruthy();
+  });
+
+  test('SegmentedControl 컴포넌트가 탭 옵션과 선택 상태를 정상 렌더링해야 함', () => {
+    let component;
+    act(() => {
+      component = renderer.create(
+        <SegmentedControl
+          value="active"
+          onChange={jest.fn()}
+          options={[
+            { value: 'active', label: '재원생' },
+            { value: 'paused', label: '휴회생' },
+          ]}
+        />
+      );
+    });
+    const tree = JSON.stringify(component.toJSON());
+    expect(tree).toContain('재원생');
+    expect(tree).toContain('휴회생');
+  });
+
+  test('StudentPickerModal 컴포넌트가 visible=true일 때 학생 목록을 렌더링해야 함', () => {
+    let component;
+    act(() => {
+      component = renderer.create(
+        <StudentPickerModal
+          visible={true}
+          students={[{ id: 's1', name: '김철수', school_grade: '초6' }]}
+          onSelect={jest.fn()}
+          onClose={jest.fn()}
+        />
+      );
+    });
+    expect(JSON.stringify(component.toJSON())).toContain('김철수');
+  });
+
+  test('WeeklyExportModal 컴포넌트가 visible=true일 때 ActionMenuItem 기반 항목을 렌더링해야 함', () => {
+    let component;
+    act(() => {
+      component = renderer.create(
+        <WeeklyExportModal
+          visible={true}
+          onClose={jest.fn()}
+          weekTitleInfo={{ title: '2026년 12월 1주차', range: '11/30 ~ 12/6' }}
+          onPrint={jest.fn()}
+          onSharePdf={jest.fn()}
+          onShareDocx={jest.fn()}
+          onShareHwpx={jest.fn()}
+        />
+      );
+    });
+    const tree = JSON.stringify(component.toJSON());
+    expect(tree).toContain('한글 문서 (.hwpx) 파일 공유');
   });
 });
 

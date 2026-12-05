@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import SegmentedControl from '../components/SegmentedControl';
 
 import packageJson from '../../package.json';
 
@@ -26,7 +27,7 @@ export default function HelpScreen() {
       desc: '오늘 예정된 수업 일정과 총 수강생 현황을 한눈에 파악하고, 자주 사용하는 기능으로 빠르게 이동할 수 있습니다.',
       tips: [
         '오늘의 일정 카드를 터치하면 해당 수업의 상세 일지 기록으로 바로 이동합니다.',
-        '빠른 메뉴를 통해 주간 시간표, 학생 등록 및 구글 드라이브 백업 설정으로 즉시 이동 가능합니다.'
+        '상단 요약 카드 및 빠른 실행 버튼으로 오늘 수업 일지 작성, 새 학생 등록, 이번 주 보고서 내보내기를 원클릭으로 실행할 수 있습니다.'
       ]
     },
     {
@@ -51,8 +52,8 @@ export default function HelpScreen() {
       desc: '월별 달력을 통해 날짜별 수업 일정을 확인하고, 새로운 수업 기록을 손쉽게 작성하거나 편집할 수 있습니다.',
       tips: [
         '원하는 날짜를 선택한 뒤 하단의 "+" 버튼을 눌러 수업 일지를 등록합니다.',
-        '수강 학생, 수업 시간, 진행 과정, 수업 내용 및 과제/메모를 체계적으로 기록할 수 있습니다.',
-        '상단 우측 [주간시간표] 버튼으로 주간 계획 화면으로 바로 전환할 수 있습니다.'
+        '수강 학생, 수업 시간, 수업 과목, 수업 내용 및 과제/메모를 체계적으로 기록할 수 있습니다.',
+        '하단 탭의 [주간시간표]를 통해 주간 계획 화면으로 바로 전환할 수 있습니다.'
       ]
     },
     {
@@ -74,8 +75,8 @@ export default function HelpScreen() {
       desc: '주간 업무 보고서, 학생 인적사항 카드 및 수업 일지를 A4 양식으로 무선 프린터 인쇄하거나, 한글 문서(.hwpx), 구글 문서(.docx), 고화질 PDF로 카카오톡/메시지 발송할 수 있습니다.',
       tips: [
         '1) 주간시간표 탭: 상단 [보고서 내보내기] 버튼으로 한글 문서(.hwpx), 구글 문서 / MS 워드(.docx), A4 PDF 무선 인쇄 및 고화질 PDF 공유를 원클릭으로 실행합니다.',
-        '2) 학생 정보 화면: 상단 헤더 우측(프린터 아이콘) 또는 기본 정보의 [카드 출력] 버튼으로 학생 인적사항 대장을 즉시 인쇄/공유합니다.',
-        '3) 수업일지 화면: 상단 헤더 우측 또는 학생 정보 바의 [일지 출력] 버튼을 눌러 출력 기간(전체, 이번 달, 최근 1/3개월)을 선택한 뒤 학부모님께 카톡/메시지로 보고서를 전송할 수 있습니다.'
+        '2) 학생 정보 화면: 상단 헤더 우측 프린터 아이콘으로 학생 인적사항 대장을 즉시 인쇄/공유합니다.',
+        '3) 수업일지 화면: 상단 헤더 우측 프린터 아이콘을 눌러 출력 기간(전체, 이번 달, 최근 1/3개월)을 선택한 뒤 학부모님께 카톡/메시지로 보고서를 전송할 수 있습니다.'
       ]
     },
     {
@@ -101,7 +102,7 @@ export default function HelpScreen() {
     },
     {
       q: '앱의 테마 색상(디자인 스타일)을 변경할 수 있나요?',
-      a: '네! [설정] 메뉴의 [테마 스타일] 탭에서 클래식 슬레이트, 오션 블루, 포레스트 세이지, 로열 라벤더, 웜 선셋 등 5가지 테마 프리셋 중 마음에 드는 디자인을 선택하시면 앱의 모든 화면에 즉시 적용됩니다.'
+      a: '네! [설정] 메뉴의 [화면 테마] 탭에서 클래식 슬레이트, 오션 블루, 포레스트 세이지, 로열 라벤더, 웜 선셋 등 5가지 테마 프리셋 중 마음에 드는 디자인을 선택하시면 앱의 모든 화면에 즉시 적용됩니다.'
     },
     {
       q: '주간 업무 보고서(한글 hwpx / 워드 docx / PDF)는 어떻게 생성하나요?',
@@ -140,48 +141,16 @@ export default function HelpScreen() {
   return (
     <View style={styles.container}>
       {/* 상단 탭 선택 바 */}
-      <View style={styles.tabBar}>
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'guide' && styles.activeTabButton]}
-          onPress={() => setActiveTab('guide')}
-        >
-          <Feather
-            name="book-open"
-            size={16}
-            color={activeTab === 'guide' ? theme.colors.primary : theme.colors.textSecondary}
-          />
-          <Text style={[styles.tabText, activeTab === 'guide' && styles.activeTabText]}>
-            앱 사용법
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'faq' && styles.activeTabButton]}
-          onPress={() => setActiveTab('faq')}
-        >
-          <Feather
-            name="help-circle"
-            size={16}
-            color={activeTab === 'faq' ? theme.colors.primary : theme.colors.textSecondary}
-          />
-          <Text style={[styles.tabText, activeTab === 'faq' && styles.activeTabText]}>
-            FAQ & 팁
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'about' && styles.activeTabButton]}
-          onPress={() => setActiveTab('about')}
-        >
-          <Feather
-            name="user"
-            size={16}
-            color={activeTab === 'about' ? theme.colors.primary : theme.colors.textSecondary}
-          />
-          <Text style={[styles.tabText, activeTab === 'about' && styles.activeTabText]}>
-            만든 사람
-          </Text>
-        </TouchableOpacity>
+      <View style={styles.tabBarWrap}>
+        <SegmentedControl
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: 'guide', label: '앱 사용법', icon: 'book-open' },
+            { value: 'faq', label: 'FAQ & 팁', icon: 'help-circle' },
+            { value: 'about', label: '만든 사람', icon: 'user' },
+          ]}
+        />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -318,34 +287,12 @@ const createStyles = (theme) => StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,
   },
-  tabBar: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.white,
+  tabBarWrap: {
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.outline,
-    paddingHorizontal: theme.spacing.md,
-  },
-  tabButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    gap: 6,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  activeTabButton: {
-    borderBottomColor: theme.colors.primary,
-  },
-  tabText: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    fontWeight: '600',
-  },
-  activeTabText: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
   },
   scrollContent: {
     padding: theme.spacing.lg,

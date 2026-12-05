@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Modal,
   View,
@@ -13,14 +13,15 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 /**
  * 주간 시간표 전화관리 상담 항목 추가 모달 컴포넌트
  * @param {object} props - 모달 컴포넌트 속성
  * @param {boolean} props.visible - 모달 표시 여부
  * @param {() => void} props.onClose - 모달 닫기 콜백 함수
- * @param {string} props.callName - 상담 대상 회원 이름 입력값
- * @param {(text: string) => void} props.onChangeCallName - 회원 이름 변경 핸들러
+ * @param {string} props.callName - 상담 대상 학생 이름 입력값
+ * @param {(text: string) => void} props.onChangeCallName - 학생 이름 변경 핸들러
  * @param {string} props.callContent - 통화 요일 및 상담 내용 입력값
  * @param {(text: string) => void} props.onChangeCallContent - 상담 내용 변경 핸들러
  * @param {() => void} props.onAdd - 상담 항목 추가 확정 콜백 함수
@@ -37,31 +38,7 @@ export default function CallManageModal({
 }) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setIsKeyboardVisible(true);
-        if (e?.endCoordinates?.height) {
-          setKeyboardHeight(e.endCoordinates.height);
-        }
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setIsKeyboardVisible(false);
-        setKeyboardHeight(0);
-      }
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
+  const { isKeyboardVisible, keyboardHeight } = useKeyboardHeight();
 
   return (
     <Modal
@@ -99,7 +76,7 @@ export default function CallManageModal({
             </View>
 
             <View style={styles.formGroup}>
-              <Text style={[styles.formLabel, { color: theme.colors.textSecondary }]}>회원 이름</Text>
+              <Text style={[styles.formLabel, { color: theme.colors.textSecondary }]}>학생 이름</Text>
               <TextInput
                 style={[
                   styles.formInput,
@@ -112,7 +89,7 @@ export default function CallManageModal({
                 value={callName}
                 onChangeText={onChangeCallName}
                 placeholder="예: 홍길동"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder || theme.colors.textSecondary}
               />
             </View>
 

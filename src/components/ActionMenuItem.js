@@ -1,6 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
 
@@ -9,6 +9,7 @@ import { theme as defaultTheme } from '../theme';
  */
 export default function ActionMenuItem({
   icon,
+  iconFamily = 'feather',
   iconColor,
   iconBgColor,
   title,
@@ -19,13 +20,15 @@ export default function ActionMenuItem({
   style,
   badgeStyle,
   disabled = false,
+  accessibilityLabel,
 }) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
 
   const defaultIconColor = iconColor || theme.colors.primary;
   const defaultBgColor = iconBgColor || (theme.colors.primary + '1F');
-  const defaultChevronColor = chevronColor || theme.colors.outline;
+  const defaultChevronColor = chevronColor || theme.colors.textSecondary;
+  const IconComp = iconFamily === 'material' ? MaterialCommunityIcons : Feather;
 
   return (
     <TouchableOpacity
@@ -38,6 +41,8 @@ export default function ActionMenuItem({
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
     >
       {!!icon && (
         <View
@@ -47,7 +52,7 @@ export default function ActionMenuItem({
             badgeStyle,
           ]}
         >
-          <Feather name={icon} size={20} color={defaultIconColor} />
+          <IconComp name={icon} size={20} color={defaultIconColor} />
         </View>
       )}
 
@@ -73,6 +78,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 56,
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
@@ -80,9 +86,9 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   iconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,

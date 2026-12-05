@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Modal,
   View,
@@ -15,6 +15,7 @@ import { Calendar } from 'react-native-calendars';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 /**
  * 학생 수강 상태(휴회 / 재수강 복귀)를 전환하는 공통 모달 컴포넌트
@@ -45,7 +46,6 @@ export default function StudentStatusModal({
   const theme = activeTheme || defaultTheme;
 
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
   useEffect(() => {
     if (!visible) {
@@ -53,23 +53,11 @@ export default function StudentStatusModal({
     }
   }, [visible]);
 
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      () => {
-        setIsKeyboardVisible(true);
-        setShowDatePicker(false);
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => setIsKeyboardVisible(false)
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
+  const handleKeyboardShow = useCallback(() => {
+    setShowDatePicker(false);
   }, []);
+
+  const { isKeyboardVisible } = useKeyboardHeight({ onShow: handleKeyboardShow });
 
   const isPause = type === 'pause';
   const iconName = isPause ? 'pause-circle' : 'play-circle';

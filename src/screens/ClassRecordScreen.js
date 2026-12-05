@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Alert,
   FlatList,
   Modal,
@@ -14,6 +13,7 @@ import {
   Keyboard,
   Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { Calendar } from 'react-native-calendars';
 import { Feather } from '@expo/vector-icons';
@@ -22,6 +22,7 @@ import { printClassRecords, shareClassRecords } from '../services/PrintService';
 import { getTodayFormatted } from '../utils/dateUtils';
 import { formatDisplayTime } from '../utils/stringUtils';
 import { useTheme } from '../context/ThemeContext';
+import useKeyboardHeight from '../hooks/useKeyboardHeight';
 import FloatingActionButton from '../components/FloatingActionButton';
 import TimePickerModal from '../components/modals/TimePickerModal';
 import RecordPrintModal from '../components/modals/RecordPrintModal';
@@ -76,44 +77,29 @@ export default function ClassRecordScreen() {
   const [editingCourse, setEditingCourse] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  // 안드로이드/iOS 키보드 노출 감지 및 높이 추적
-  useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (e) => {
-        setIsKeyboardVisible(true);
-        if (e?.endCoordinates?.height) {
-          setKeyboardHeight(e.endCoordinates.height);
-        }
-        // 키보드가 화면에 완전히 올라온 시점에 최적 위치 스크롤 재보장
-        if (focusedFieldRef.current === 'content') {
-          setTimeout(() => {
-            modalScrollRef.current?.scrollToEnd({ animated: true });
-          }, 80);
-        } else if (focusedFieldRef.current === 'course') {
-          setTimeout(() => {
-            modalScrollRef.current?.scrollTo({ y: 120, animated: true });
-          }, 80);
-        }
-      }
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        setIsKeyboardVisible(false);
-        setKeyboardHeight(0);
-        focusedFieldRef.current = null;
-        modalScrollRef.current?.scrollTo({ y: 0, animated: true });
-      }
-    );
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
+  const handleKeyboardShow = useCallback(() => {
+    // 키보드가 화면에 완전히 올라온 시점에 최적 위치 스크롤 재보장
+    if (focusedFieldRef.current === 'content') {
+      setTimeout(() => {
+        modalScrollRef.current?.scrollToEnd({ animated: true });
+      }, 80);
+    } else if (focusedFieldRef.current === 'course') {
+      setTimeout(() => {
+        modalScrollRef.current?.scrollTo({ y: 120, animated: true });
+      }, 80);
+    }
   }, []);
+
+  const handleKeyboardHide = useCallback(() => {
+    focusedFieldRef.current = null;
+    modalScrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
+
+  const { isKeyboardVisible, keyboardHeight } = useKeyboardHeight({
+    onShow: handleKeyboardShow,
+    onHide: handleKeyboardHide,
+  });
 
   // 모달 오픈 시 스크롤 위치 초기화
   useEffect(() => {
@@ -340,7 +326,7 @@ export default function ClassRecordScreen() {
   }, [openEditModal, handleDeleteRecord, theme.colors.primary, theme.colors.error, styles]);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       {/* 학생 기본 정보 바 */}
       {student && (
         <View style={styles.studentBar}>
@@ -349,13 +335,6 @@ export default function ClassRecordScreen() {
             <Text style={styles.studentDetails}>{student.school_grade || '학교/학년 미지정'}</Text>
           </View>
           <View style={styles.studentBarRight}>
-            <TouchableOpacity
-              style={styles.printBarBtn}
-              onPress={() => setPrintModalVisible(true)}
-            >
-              <Feather name="printer" size={14} color={theme.colors.primary} style={styles.printBarIcon} />
-              <Text style={styles.printBarBtnText}>일지 출력</Text>
-            </TouchableOpacity>
             <View style={styles.recordCountBadge}>
               <Text style={styles.recordCountText}>총 {allRecords.length}회</Text>
             </View>
@@ -524,7 +503,7 @@ export default function ClassRecordScreen() {
                 </View>
 
                 <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>수업과정</Text>
+                  <Text style={styles.fieldLabel}>수업 과목</Text>
                   <TextInput
                     style={styles.modalInput}
                     value={editingCourse}

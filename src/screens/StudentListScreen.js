@@ -6,11 +6,11 @@ import {
   TouchableOpacity,
   FlatList,
   TextInput,
-  SafeAreaView,
   ActivityIndicator,
   Modal,
   Alert
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { Database } from '../database/Database';
@@ -28,6 +28,7 @@ import Separator from '../components/Separator';
 import ActionMenuItem from '../components/ActionMenuItem';
 import FloatingActionButton from '../components/FloatingActionButton';
 import StatusBadge from '../components/StatusBadge';
+import SegmentedControl from '../components/SegmentedControl';
 
 export default function StudentListScreen() {
   const { theme } = useTheme();
@@ -256,14 +257,14 @@ export default function StudentListScreen() {
           </Text>
         </View>
         <View style={styles.arrowIcon}>
-          <Feather name="chevron-right" size={18} color={theme.colors.outline} />
+          <Feather name="more-vertical" size={18} color={theme.colors.textSecondary} />
         </View>
       </TouchableOpacity>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       {/* 검색 바 */}
       <View style={styles.searchContainer}>
         <Feather name="search" size={18} color={theme.colors.textSecondary} style={styles.searchIcon} />
@@ -285,32 +286,16 @@ export default function StudentListScreen() {
       </View>
 
       {/* 상태 필터 세그먼트 탭 */}
-      <View style={styles.tabContainer}>
-        <TouchableOpacity
-          style={[styles.tabButton, statusFilter === 'active' && styles.tabButtonActive]}
-          onPress={() => setStatusFilter('active')}
-        >
-          <Text style={[styles.tabButtonText, statusFilter === 'active' && styles.tabButtonTextActive]}>
-            {`재원생 (${activeCount})`}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton, statusFilter === 'paused' && styles.tabButtonActive]}
-          onPress={() => setStatusFilter('paused')}
-        >
-          <Text style={[styles.tabButtonText, statusFilter === 'paused' && styles.tabButtonTextActive]}>
-            {`휴회생 (${pausedCount})`}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton, statusFilter === 'all' && styles.tabButtonActive]}
-          onPress={() => setStatusFilter('all')}
-        >
-          <Text style={[styles.tabButtonText, statusFilter === 'all' && styles.tabButtonTextActive]}>
-            {`전체 (${totalCount})`}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <SegmentedControl
+        style={styles.tabContainer}
+        value={statusFilter}
+        onChange={setStatusFilter}
+        options={[
+          { value: 'active', label: `재원생 (${activeCount})` },
+          { value: 'paused', label: `휴회생 (${pausedCount})` },
+          { value: 'all', label: `전체 (${totalCount})` },
+        ]}
+      />
 
       {/* 목록 본문 */}
       {loading ? (
@@ -643,35 +628,8 @@ const createStyles = (theme) => StyleSheet.create({
     marginRight: 4,
   },
   tabContainer: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surfaceVariant + '70',
-    borderRadius: 10,
-    padding: 3,
-    marginHorizontal: 16,
+    marginHorizontal: 12,
     marginBottom: 12,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  tabButtonActive: {
-    backgroundColor: theme.colors.white,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  tabButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  tabButtonTextActive: {
-    color: theme.colors.primary,
-    fontWeight: '700',
   },
   statusChipMargin: {
     marginLeft: 6,
