@@ -1,6 +1,6 @@
-# MyDiary (내 일상 수업 다이어리) - v2.6.0
+# MyDiary (내 일상 수업 다이어리) - v2.7.0
 
-[![Release](https://img.shields.io/badge/Release-v2.6.0-blue.svg)](https://github.com/sbjwin/mydiary/releases)
+[![Release](https://img.shields.io/badge/Release-v2.7.0-blue.svg)](https://github.com/sbjwin/mydiary/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-green.svg)](#)
 [![React Native](https://img.shields.io/badge/React%20Native-0.86.0-61dafb.svg)](https://reactnative.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -18,15 +18,25 @@
 
 ---
 
-## 🌟 v2.6.0 주요 기능 및 특징
+## 🌟 v2.7.0 주요 기능 및 특징
 
-*   **전 화면 동적 테마 반응성 복구 및 오프라인 배너 적용 (신규 v2.6.0)**:
+*   **5대 색상 프리셋 × 다크 모드 지원 및 2026 디자인 토큰 100% 정화 (신규 v2.7.0)**:
+    *   [설정 > 화면 테마]에서 **시스템 설정 / 라이트 / 다크** 3단 외관 모드를 5가지 색상 프리셋과 자유롭게 조합할 수 있으며, 전 화면·컴포넌트·달력·모달에 하드코딩 색상 없이 즉시 반영됩니다.
+    *   WCAG AA 기준을 충족하는 `placeholder` 명도 대비 토큰을 적용하고, UI 내 이모지를 `Feather` 벡터 아이콘으로 일원화했습니다.
+*   **UI 중복·모호성 전면 해소 및 비차단 토스트 피드백 (신규 v2.7.0)**:
+    *   홈 화면을 Hero 진행률 카드, 2단 Bento 요약(수강생 현황·주간 보고서 바로 내보내기), 실행형 빠른 작업(일지 바로 작성·새 학생 등록·주간 보고서)으로 개편했습니다.
+    *   주간시간표의 `(이번 주)` 상시 오표기를 조건부 배지 및 `[이번 주로]` 복귀 버튼으로 개선하고, 공용 `SegmentedControl`, `StudentPickerModal`, `useKeyboardHeight`, `ToastProvider`(비차단 하단 알림) 및 `ConfirmModal`을 통합했습니다.
+*   **`expo-haptics` 촉각 피드백 & 태블릿 대화면 2열 반응형 레이아웃 (신규 v2.7.0)**:
+    *   탭 전환, 플로팅 버튼, 확인·삭제, 토스트 알림 시 미세 촉각(Haptics) 피드백을 제공합니다.
+    *   가로 768dp 이상 태블릿/대화면에서 홈·학생 주소록·수업 일지 2열 그리드 및 주간 전체 표 가변 열 폭 확장을 지원합니다.
+
+*   **전 화면 동적 테마 반응성 복구 및 오프라인 배너 적용 (v2.6.0)**:
     *   8개 화면 및 공용 컴포넌트의 스타일을 `useMemo` 기반 동적 생성 구조로 전환하여 [설정]에서 테마 프리셋 변경 시 모든 화면에 즉시 반영되도록 개선했습니다.
     *   학생 상세 화면 상단 배너를 외부 네트워크 이미지 대신 오프라인 테마 반응형 배너 카드로 교체했습니다.
-*   **주간시간표·수업일지·학생상세 모바일 UX 및 안정성 강화 (신규 v2.6.0)**:
+*   **주간시간표·수업일지·학생상세 모바일 UX 및 안정성 강화 (v2.6.0)**:
     *   주간시간표 타임라인 진입 시 오늘 요일로 자동 포커스되고 표/탭에 오늘 날짜 강조를 적용했으며, 표 열 너비와 셀 글자 크기를 확대해 모바일 가독성을 높였습니다.
     *   다중 연락처 매칭 시 통화할 번호 선택창을 제공하며, 학생 상세 화면에서 미저장 변경사항이 있을 경우 이탈 방지 확인 모달을 표시합니다.
-*   **공통 모달 2종 분리 및 시간 피커 통합 (신규 v2.6.0)**:
+*   **공통 모달 2종 분리 및 시간 피커 통합 (v2.6.0)**:
     *   `RecordPrintModal`과 `ScheduleEditModal`을 공용 모달로 분리하고, 수업 일지의 인라인 시간 피커를 `TimePickerModal`로 통합해 오전 12시 선택 버그를 수정했습니다.
 
 *   **공통 시간 선택 모달(TimePickerModal) 신설 및 GUI 피커 도입 (신규 v2.5.0)**:

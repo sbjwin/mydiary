@@ -5,6 +5,29 @@
 
 ---
 
+## 2026-12-05: v2.7.0 공식 마이너 릴리즈 마일스톤 버전 5개 파일 동기화 및 태그 배포 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **5개 파일 버전 동기화 완료 (`v2.7.0`, Android `versionCode: 11`)**:
+    * [package.json](../package.json) & [package-lock.json](../package-lock.json): `"version": "2.7.0"`
+    * [app.json](../app.json): `version: "2.7.0"`, `versionCode: 11`
+    * [android/app/build.gradle](../android/app/build.gradle): `versionName "2.7.0"`, `versionCode 11`
+    * [README.md](../README.md): 상단 타이틀, 릴리즈 배지 및 `v2.7.0` 주요 기능 요약(5프리셋 × 다크 모드 & 토큰 100% 정화, UI 중복·모호성 해소 & 비차단 토스트, `expo-haptics` 촉각 피드백, 태블릿 2열 반응형 `[G3]`) 반영
+    * [src/screens/HelpScreen.js](../src/screens/HelpScreen.js): `packageJson.version` 동적 연동(`v2.7.0`) 확인 및 태블릿 대화면 반응형 FAQ 보강
+  * **Git 태그 및 GitHub Actions CI/CD 트리거**:
+    * `v2.7.0` 태그 생성 및 푸시를 통해 `android-release.yml` 자동 릴리즈 빌드 연동.
+
+* **검증 수치 (Numbers)**:
+  * 올인원 품질 게이트 (`cmd /c npm run gate`): 100% 통과
+  * ESLint 무결성: 에러 0건, 경고 0건
+  * Jest 단위 테스트: 7개 스위트, 41개 테스트 전체 통과 (100% PASS)
+  * 정기 프로젝트 건전성 정밀 감사: **100점 / 100점** (하드코딩 색상 0건)
+
+* **미해결 과제 (Still open)**:
+  * [docs/gaps.md](file:///d:/development/mydiary/docs/gaps.md)의 `[G1]` HWPX 복수 표 서식 레이아웃 프리셋 다변화, `[G2]` 대규모 일지 가상화, `[G4]` 백업 SHA-256 체크섬, `[G5]` 수업 알림 로컬 푸시 작업 대기 중.
+
+---
+
 ## 2026-12-05: 2026 모바일 UI/UX 정밀 점검 보고서 보관 및 Phase 1~3 UI 고도화 완료 (by Antigravity)
 
 * **반영 내역 (What landed)**:
