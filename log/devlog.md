@@ -8,9 +8,9 @@
 ## 2026-12-05: iOS CocoaPods 자동 링크(`expo-modules-autolinking`) ENOENT 오류 해결 (by Antigravity)
 
 * **원인 분석**:
-  * `devDependencies`에 포함된 `@bam.tech/react-native-make/react-native.config.js`가 현재 작업 디렉터리(`'.'`) 기준 `node_modules/@bam.tech/react-native-make`를 `lstatSync`로 조회해, `ios/` 디렉터리에서 `pod install` 실행 시 `ios/node_modules/...` `ENOENT` 예외가 발생하며 `expo-modules-autolinking react-native-config`가 종료 코드 1(빈 JSON 출력)로 실패함.
+  * `devDependencies`에 포함된 미사용 패키지 `@bam.tech/react-native-make/react-native.config.js`가 현재 작업 디렉터리(`'.'`) 기준 `node_modules/@bam.tech/react-native-make`를 `lstatSync`로 조회해, `ios/` 디렉터리에서 `pod install` 실행 시 `ios/node_modules/...` `ENOENT` 예외가 발생하며 `expo-modules-autolinking react-native-config`가 종료 코드 1(빈 JSON 출력)로 실패함.
 * **반영 내역 (What landed)**:
-  * **[package.json](../package.json)**: `expo.autolinking.exclude`에 `"@bam.tech/react-native-make"`를 등록해 `ios/` 디렉터리 내 자동 링크 탐색 대상에서 제외.
+  * **[package.json](../package.json) & [package-lock.json](../package-lock.json)**: 프로젝트 어디에서도 참조하지 않는 미사용 `devDependencies` 패키지 `@bam.tech/react-native-make`를 `npm uninstall`로 완전 제거하고 임시 `expo.autolinking.exclude` 설정을 정리하여, 모든 OS/CI 환경에서 오류 원인을 물리적으로 영구 차단.
 
 ---
 

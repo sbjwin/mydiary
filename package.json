@@ -43,7 +43,6 @@
     "@babel/core": "^7.25.2",
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
-    "@bam.tech/react-native-make": "^3.0.3",
     "@expo/cli": "^57.0.6",
     "@react-native-community/cli": "20.1.0",
     "@react-native-community/cli-platform-android": "20.1.0",
@@ -67,12 +66,5 @@
   },
   "engines": {
     "node": ">= 22.11.0"
-  },
-  "expo": {
-    "autolinking": {
-      "exclude": [
-        "@bam.tech/react-native-make"
-      ]
-    }
   }
 }
