@@ -147,7 +147,7 @@ export default function HomeScreen() {
         <View style={styles.headerSection}>
           <View style={styles.headerTopRow}>
             <View>
-              <Text style={styles.greetingTitle}>안녕하세요, 선생님 👋</Text>
+              <Text style={styles.greetingTitle}>안녕하세요, 선생님</Text>
               <View style={styles.dateBadgeRow}>
                 <Text style={styles.dateText}>{todayInfo.dateText}</Text>
                 <View style={styles.dayBadge}>
@@ -203,7 +203,7 @@ export default function HomeScreen() {
             onPress={() => navigation.navigate('Settings')}
           >
             <View style={styles.nudgeIconWrap}>
-              <Feather name="cloud-off" size={20} color="#D97706" />
+              <Feather name="cloud-off" size={20} color={theme.colors.amber} />
             </View>
             <View style={styles.nudgeTextWrap}>
               <View style={styles.nudgeHeaderRow}>
@@ -214,7 +214,7 @@ export default function HomeScreen() {
                 </Text>
                 <View style={styles.nudgeActionPill}>
                   <Text style={styles.nudgeActionPillText}>백업하기</Text>
-                  <Feather name="chevron-right" size={13} color="#D97706" />
+                  <Feather name="chevron-right" size={13} color={theme.colors.amber} />
                 </View>
               </View>
               <Text style={styles.nudgeDesc}>
@@ -228,8 +228,10 @@ export default function HomeScreen() {
                 e.stopPropagation();
                 setNudgeDismissed(true);
               }}
+              accessibilityRole="button"
+              accessibilityLabel="백업 알림 닫기"
             >
-              <Feather name="x" size={16} color="#94A3B8" />
+              <Feather name="x" size={16} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </TouchableOpacity>
         )}
@@ -246,7 +248,7 @@ export default function HomeScreen() {
           >
             <View style={styles.metricTop}>
               <View style={[styles.metricIconWrap, styles.bgEmeraldLight]}>
-                <Feather name="users" size={18} color="#059669" />
+                <Feather name="users" size={18} color={theme.colors.emerald} />
               </View>
               <Text style={styles.metricBadgeLabel}>수강생 현황</Text>
             </View>
@@ -275,7 +277,7 @@ export default function HomeScreen() {
           >
             <View style={styles.metricTop}>
               <View style={[styles.metricIconWrap, styles.bgAmberLight]}>
-                <MaterialCommunityIcons name="file-document-outline" size={19} color="#D97706" />
+                <MaterialCommunityIcons name="file-document-outline" size={19} color={theme.colors.amber} />
               </View>
               <Text style={styles.metricBadgeLabel}>주간 보고서</Text>
             </View>
@@ -299,8 +301,13 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={styles.seeAllBtn}
               onPress={() => navigation.navigate('Calendar')}
+              accessibilityRole="button"
+              accessibilityLabel="달력 전체보기"
             >
-              <Text style={styles.seeAllText}>달력 전체보기 ➔</Text>
+              <View style={styles.seeAllRow}>
+                <Text style={styles.seeAllText}>달력 전체보기</Text>
+                <Feather name="chevron-right" size={14} color={theme.colors.primary} />
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -355,7 +362,7 @@ export default function HomeScreen() {
                       <Feather
                         name="clock"
                         size={12}
-                        color={isDone ? '#15803D' : '#B45309'}
+                        color={isDone ? theme.colors.successDark : theme.colors.amberDark}
                       />
                       <Text style={[styles.timePillText, isDone && styles.timePillTextDone]}>
                         {item.classTime || '10:00'}
@@ -381,7 +388,7 @@ export default function HomeScreen() {
                     <View style={styles.actionBtnContainer}>
                       {isDone ? (
                         <View style={styles.editIconBadge}>
-                          <Feather name="edit-2" size={14} color="#15803D" />
+                          <Feather name="edit-2" size={14} color={theme.colors.successDark} />
                         </View>
                       ) : (
                         <View style={styles.writePromptBtn}>
@@ -395,14 +402,16 @@ export default function HomeScreen() {
                   {/* 하단 진도 내용 or 주소/메모 미리보기 */}
                   {isDone ? (
                     <View style={styles.recordPreviewBox}>
+                      <Feather name="file-text" size={12} color={theme.colors.successText} style={styles.previewIcon} />
                       <Text style={styles.recordPreviewText} numberOfLines={1}>
-                        📝 {recordObj.content || '기록된 수업 일지 내용이 있습니다.'}
+                        {recordObj.content || '기록된 수업 일지 내용이 있습니다.'}
                       </Text>
                     </View>
                   ) : item.statusNote ? (
                     <View style={styles.notePreviewBox}>
+                      <Feather name="bookmark" size={12} color={theme.colors.errorDark} style={styles.previewIcon} />
                       <Text style={styles.notePreviewText} numberOfLines={1}>
-                        📌 {item.statusNote}
+                        {item.statusNote}
                       </Text>
                     </View>
                   ) : null}
@@ -438,7 +447,7 @@ export default function HomeScreen() {
               accessibilityLabel="새 학생 등록하기"
             >
               <View style={[styles.tileIconCircle, styles.tileIconGreen]}>
-                <Feather name="user-plus" size={18} color="#FFFFFF" />
+                <Feather name="user-plus" size={18} color={theme.colors.onPrimary} />
               </View>
               <Text style={styles.tileTitle}>새 학생 등록</Text>
               <Text style={styles.tileSub}>프로필 & 정규 일정</Text>
@@ -452,7 +461,7 @@ export default function HomeScreen() {
               accessibilityLabel="이번 주 보고서 내보내기"
             >
               <View style={[styles.tileIconCircle, styles.tileIconAmber]}>
-                <Feather name="share-2" size={18} color="#FFFFFF" />
+                <Feather name="share-2" size={18} color={theme.colors.onPrimary} />
               </View>
               <Text style={styles.tileTitle}>주간 보고서</Text>
               <Text style={styles.tileSub}>HWPX·DOCX·PDF 공유</Text>
@@ -512,7 +521,7 @@ const createStyles = (theme) => StyleSheet.create({
   greetingTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0F172A',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   dateBadgeRow: {
@@ -523,10 +532,10 @@ const createStyles = (theme) => StyleSheet.create({
   dateText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.colors.textSecondary,
   },
   dayBadge: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.colors.tableHeaderBg,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -534,15 +543,15 @@ const createStyles = (theme) => StyleSheet.create({
   dayBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#475569',
+    color: theme.colors.textSecondary,
   },
   briefingBanner: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.cardBg,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
+    borderColor: theme.colors.borderLight,
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -561,7 +570,7 @@ const createStyles = (theme) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: theme.colors.successSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -571,7 +580,7 @@ const createStyles = (theme) => StyleSheet.create({
   briefingMainText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1E293B',
+    color: theme.colors.textPrimary,
     marginBottom: 2,
   },
   highlightText: {
@@ -579,12 +588,12 @@ const createStyles = (theme) => StyleSheet.create({
     fontWeight: '800',
   },
   highlightGreen: {
-    color: '#16A34A',
+    color: theme.colors.success,
     fontWeight: '800',
   },
   briefingSubText: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: theme.colors.textSecondary,
   },
   metricCardRow: {
     flexDirection: 'row',
@@ -593,12 +602,12 @@ const createStyles = (theme) => StyleSheet.create({
   },
   metricCard: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.cardBg,
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
+    borderColor: theme.colors.borderLight,
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -606,7 +615,7 @@ const createStyles = (theme) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   metricCardPrimary: {
-    borderColor: '#C7D2FE',
+    borderColor: theme.colors.indigoBorder,
   },
   metricTop: {
     flexDirection: 'row',
@@ -624,7 +633,7 @@ const createStyles = (theme) => StyleSheet.create({
   metricBadgeLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.colors.textSecondary,
   },
   metricValueRow: {
     flexDirection: 'row',
@@ -635,22 +644,22 @@ const createStyles = (theme) => StyleSheet.create({
   metricBigValue: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0F172A',
+    color: theme.colors.textPrimary,
   },
   metricSubCount: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.colors.textSecondary,
   },
   metricPausedSubCount: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: theme.colors.placeholder,
     marginLeft: 3,
   },
   progressBg: {
     height: 4,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.colors.borderLight,
     borderRadius: 2,
     overflow: 'hidden',
   },
@@ -688,11 +697,16 @@ const createStyles = (theme) => StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#0F172A',
+    color: theme.colors.textPrimary,
   },
   seeAllBtn: {
     paddingVertical: 4,
     paddingHorizontal: 6,
+  },
+  seeAllRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   seeAllText: {
     fontSize: 12,
@@ -703,20 +717,20 @@ const createStyles = (theme) => StyleSheet.create({
     marginVertical: 20,
   },
   emptyScheduleBox: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.cardBg,
     padding: 24,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: theme.colors.borderLight,
     borderStyle: 'dashed',
   },
   emptyIconCircle: {
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: theme.colors.surfaceVariant,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -724,12 +738,12 @@ const createStyles = (theme) => StyleSheet.create({
   emptyTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#334155',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   emptySub: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: theme.colors.textSecondary,
     textAlign: 'center',
     marginBottom: 14,
     lineHeight: 16,
@@ -749,24 +763,24 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.primary,
   },
   scheduleCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.cardBg,
     borderRadius: 14,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    shadowColor: '#0F172A',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 4,
     elevation: 2,
   },
   scheduleCardPlanned: {
-    borderColor: '#FED7AA',
-    backgroundColor: '#FFFDF9',
+    borderColor: theme.colors.warningBorder,
+    backgroundColor: theme.colors.amberSurface,
   },
   scheduleCardDone: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#FAFCFA',
+    borderColor: theme.colors.successBorder,
+    backgroundColor: theme.colors.successSurface,
   },
   scheduleCardMain: {
     flexDirection: 'row',
@@ -776,22 +790,22 @@ const createStyles = (theme) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: theme.colors.amberLight,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 8,
     marginRight: 10,
   },
   timePillDone: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: theme.colors.successLight,
   },
   timePillText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#B45309',
+    color: theme.colors.amberDark,
   },
   timePillTextDone: {
-    color: '#15803D',
+    color: theme.colors.successDark,
   },
   scheduleInfo: {
     flex: 1,
@@ -806,7 +820,7 @@ const createStyles = (theme) => StyleSheet.create({
   scheduleStudentName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#0F172A',
+    color: theme.colors.textPrimary,
   },
   courseTagRow: {
     flexDirection: 'row',
@@ -816,11 +830,11 @@ const createStyles = (theme) => StyleSheet.create({
   courseTagText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#2563EB',
+    color: theme.colors.infoDark,
   },
   payTagText: {
     fontSize: 11,
-    color: '#64748B',
+    color: theme.colors.textSecondary,
   },
   actionBtnContainer: {
     justifyContent: 'center',
@@ -838,13 +852,13 @@ const createStyles = (theme) => StyleSheet.create({
   writePromptBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.colors.onPrimary,
   },
   editIconBadge: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: theme.colors.successLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -852,22 +866,31 @@ const createStyles = (theme) => StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: theme.colors.divider,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  previewIcon: {
+    marginRight: 6,
   },
   recordPreviewText: {
     fontSize: 12,
-    color: '#166534',
+    color: theme.colors.successText,
+    flex: 1,
   },
   notePreviewBox: {
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: theme.colors.divider,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   notePreviewText: {
     fontSize: 11.5,
-    color: '#DC2626',
+    color: theme.colors.errorDark,
     fontWeight: '600',
+    flex: 1,
   },
   quickActionBar: {
     flexDirection: 'row',
@@ -879,7 +902,7 @@ const createStyles = (theme) => StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: theme.colors.borderLight,
     minHeight: 96,
   },
   quickTilePrimary: {
@@ -900,63 +923,63 @@ const createStyles = (theme) => StyleSheet.create({
   tileTitle: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#0F172A',
+    color: theme.colors.textPrimary,
     marginBottom: 2,
   },
   tileSub: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: theme.colors.textSecondary,
     lineHeight: 15,
   },
   bgIndigoLight: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: theme.colors.indigoLight,
   },
   bgEmeraldLight: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: theme.colors.emeraldLight,
   },
   bgAmberLight: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: theme.colors.amberSurface,
   },
   pdfMetricValue: {
     fontSize: 14.5,
     fontWeight: '800',
-    color: '#B45309',
+    color: theme.colors.amberDark,
   },
   quickTileIndigo: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: theme.colors.indigoLight,
   },
   tileIconIndigo: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: theme.colors.indigo,
   },
   quickTileEmerald: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: theme.colors.emeraldLight,
   },
   tileIconEmerald: {
-    backgroundColor: '#059669',
+    backgroundColor: theme.colors.emerald,
   },
   quickTileGreen: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: theme.colors.successSurface,
   },
   tileIconGreen: {
-    backgroundColor: '#16A34A',
+    backgroundColor: theme.colors.success,
   },
   quickTileAmber: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: theme.colors.amberSurface,
   },
   tileIconAmber: {
-    backgroundColor: '#D97706',
+    backgroundColor: theme.colors.amber,
   },
   backupNudgeCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: theme.colors.amberSurface,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: theme.colors.amberBorder,
     borderRadius: 14,
     padding: 14,
     marginHorizontal: 16,
     marginBottom: 16,
-    shadowColor: '#D97706',
+    shadowColor: theme.colors.amber,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
@@ -966,7 +989,7 @@ const createStyles = (theme) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: theme.colors.amberLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -984,13 +1007,13 @@ const createStyles = (theme) => StyleSheet.create({
   nudgeTitle: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#92400E',
+    color: theme.colors.amberText,
     flex: 1,
   },
   nudgeActionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: theme.colors.amberLight,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -999,11 +1022,11 @@ const createStyles = (theme) => StyleSheet.create({
   nudgeActionPillText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#D97706',
+    color: theme.colors.amber,
   },
   nudgeDesc: {
     fontSize: 12,
-    color: '#B45309',
+    color: theme.colors.amberDark,
     lineHeight: 16,
   },
   nudgeCloseBtn: {

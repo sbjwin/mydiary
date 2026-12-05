@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
   ScrollView,
   Image
@@ -14,15 +13,19 @@ import { Database } from '../database/Database';
 import { GoogleDriveService } from '../services/GoogleDriveService';
 import { theme as defaultTheme } from '../theme';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../components/ToastProvider';
 import SegmentedControl from '../components/SegmentedControl';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function SettingsScreen({ navigation }) {
-  const { theme: activeTheme, currentThemeId, setThemeId, presets } = useTheme();
+  const { theme: activeTheme, currentThemeId, setThemeId, colorMode, setColorMode, presets } = useTheme();
+  const { showToast } = useToast();
   const currentTheme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme]);
   const [activeTab, setActiveTab] = useState('backup'); // 'backup' | 'theme'
   const [loading, setLoading] = useState(false);
   const [userInfo, setUserInfo] = useState(null);
+  const [confirmState, setConfirmState] = useState({ visible: false, action: null });
 
   useEffect(() => {
     // 구글 로그인 초기화 및 현재 로그인 상태 확인
@@ -45,40 +48,33 @@ export default function SettingsScreen({ navigation }) {
       const user = await GoogleDriveService.signIn();
       setUserInfo(user);
       if (user) {
-        Alert.alert('로그인 성공', `${user.name || user.email} 계정이 연결되었습니다.`);
+        showToast(`${user.name || user.email} 계정이 연결되었습니다.`, 'success');
       }
     } catch (error) {
       console.error(error);
-      Alert.alert('로그인 실패', '구글 계정 연결 중 오류가 발생했습니다.');
+      showToast('구글 계정 연결 중 오류가 발생했습니다.', 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSignOut = async () => {
-    Alert.alert(
-      '구글 계정 연결 해제',
-      '구글 계정 연결을 해제하시겠습니까?',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '해제',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setLoading(true);
-              await GoogleDriveService.signOut();
-              setUserInfo(null);
-              Alert.alert('완료', '구글 계정 연결이 해제되었습니다.');
-            } catch (e) {
-              console.error(e);
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
+  const handleSignOut = () => {
+    setConfirmState({ visible: true, action: 'signout' });
+  };
+
+  const executeSignOut = async () => {
+    setConfirmState({ visible: false, action: null });
+    try {
+      setLoading(true);
+      await GoogleDriveService.signOut();
+      setUserInfo(null);
+      showToast('구글 계정 연결이 해제되었습니다.', 'info');
+    } catch (e) {
+      console.error(e);
+      showToast('연결 해제 중 오류가 발생했습니다.', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleBackup = async () => {
@@ -97,47 +93,39 @@ export default function SettingsScreen({ navigation }) {
       // 성공 후 로그인 사용자 정보 갱신
       await checkLoginStatus();
 
-      Alert.alert('백업 성공', '개인 구글 드라이브에 데이터가 성공적으로 백업되었습니다.');
+      showToast('구글 드라이브에 데이터가 성공적으로 백업되었습니다.', 'success');
     } catch (error) {
       console.error(error);
-      Alert.alert('백업 실패', '백업 중 오류가 발생했습니다. 구글 계정 연결을 확인해주세요.');
+      showToast('백업에 실패했습니다. 구글 계정 연결을 확인해 주세요.', 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRestore = async () => {
-    Alert.alert(
-      '데이터 복원',
-      '구글 드라이브의 백업 데이터로 현재 기기의 데이터를 덮어씁니다. 계속하시겠습니까?',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '복원',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setLoading(true);
+  const handleRestore = () => {
+    setConfirmState({ visible: true, action: 'restore' });
+  };
 
-              // 1. 구글 드라이브에서 데이터 다운로드
-              const backupData = await GoogleDriveService.downloadBackup();
+  const executeRestore = async () => {
+    setConfirmState({ visible: false, action: null });
+    try {
+      setLoading(true);
 
-              // 2. 로컬 DB에 덮어쓰기
-              await Database.importAllData(backupData);
+      // 1. 구글 드라이브에서 데이터 다운로드
+      const backupData = await GoogleDriveService.downloadBackup();
 
-              await checkLoginStatus();
+      // 2. 로컬 DB에 덮어쓰기
+      await Database.importAllData(backupData);
 
-              Alert.alert('복원 성공', '데이터가 성공적으로 복원되었습니다.');
-            } catch (error) {
-              console.error(error);
-              Alert.alert('복원 실패', '복원 중 오류가 발생했습니다. 백업 파일이 있는지 확인해주세요.');
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
+      await checkLoginStatus();
+
+      showToast('데이터가 성공적으로 복원되었습니다.', 'success');
+    } catch (error) {
+      console.error(error);
+      showToast('복원 중 오류가 발생했습니다. 백업 파일을 확인해 주세요.', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const currentPreset = presets.find((p) => p.id === currentThemeId) || presets[0];
@@ -223,17 +211,42 @@ export default function SettingsScreen({ navigation }) {
         </View>
       )}
 
-      {/* 탭 2: 화면 테마 색상 설정 */}
+      {/* 탭 2: 화면 테마 설정 */}
       {activeTab === 'theme' && (
         <View>
+          {/* 외관 모드 (시스템 / 라이트 / 다크) 선택 카드 */}
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Feather
+                name={currentTheme.isDark ? 'moon' : 'sun'}
+                size={18}
+                color={currentTheme.colors.primary}
+                style={styles.cardHeaderIcon}
+              />
+              <Text style={styles.cardTitle}>화면 외관 모드</Text>
+            </View>
+            <Text style={styles.cardDescription}>
+              기기 시스템 설정에 맞추거나 라이트 · 다크 모드를 직접 고정할 수 있습니다.
+            </Text>
+            <SegmentedControl
+              value={colorMode}
+              onChange={setColorMode}
+              options={[
+                { value: 'system', label: '시스템 설정', icon: 'smartphone' },
+                { value: 'light', label: '라이트', icon: 'sun' },
+                { value: 'dark', label: '다크', icon: 'moon' },
+              ]}
+            />
+          </View>
+
           {/* 현재 테마 미리보기 카드 */}
-          <View style={[styles.previewCard, { borderColor: currentPreset.primary }]}>
+          <View style={[styles.previewCard, { borderColor: currentTheme.colors.primary }]}>
             <View style={styles.previewHeader}>
-              <View style={[styles.previewBadge, { backgroundColor: currentPreset.primary }]}>
-                <Feather name="check" size={12} color="#ffffff" />
-                <Text style={styles.previewBadgeText}>현재 적용 테마</Text>
+              <View style={[styles.previewBadge, { backgroundColor: currentTheme.colors.primary }]}>
+                <Feather name="check" size={12} color={currentTheme.colors.onPrimary} />
+                <Text style={[styles.previewBadgeText, { color: currentTheme.colors.onPrimary }]}>현재 적용 테마</Text>
               </View>
-              <Text style={[styles.previewThemeName, { color: currentPreset.primary }]}>
+              <Text style={[styles.previewThemeName, { color: currentTheme.colors.primary }]}>
                 {currentPreset.name}
               </Text>
             </View>
@@ -241,23 +254,23 @@ export default function SettingsScreen({ navigation }) {
               {currentPreset.description}
             </Text>
             <View style={styles.previewPaletteRow}>
-              <View style={[styles.paletteSample, { backgroundColor: currentPreset.primary }]}>
-                <Text style={styles.paletteSampleText}>메인</Text>
+              <View style={[styles.paletteSample, { backgroundColor: currentTheme.colors.primary }]}>
+                <Text style={[styles.paletteSampleText, { color: currentTheme.colors.onPrimary }]}>메인</Text>
               </View>
-              <View style={[styles.paletteSample, { backgroundColor: currentPreset.primaryDark }]}>
-                <Text style={styles.paletteSampleText}>다크</Text>
+              <View style={[styles.paletteSample, { backgroundColor: currentTheme.colors.primaryDark }]}>
+                <Text style={[styles.paletteSampleText, { color: currentTheme.colors.onPrimary }]}>강조</Text>
               </View>
-              <View style={[styles.paletteSample, { backgroundColor: currentPreset.secondaryContainer }]}>
-                <Text style={[styles.paletteSampleText, { color: currentPreset.onSecondaryContainer }]}>강조</Text>
+              <View style={[styles.paletteSample, { backgroundColor: currentTheme.colors.secondaryContainer }]}>
+                <Text style={[styles.paletteSampleText, { color: currentTheme.colors.onSecondaryContainer }]}>보조</Text>
               </View>
               <View
                 style={[
                   styles.paletteSample,
                   styles.paletteSampleBg,
-                  { backgroundColor: currentPreset.surfaceVariant, borderColor: currentPreset.outline },
+                  { backgroundColor: currentTheme.colors.surfaceVariant, borderColor: currentTheme.colors.outline },
                 ]}
               >
-                <Text style={[styles.paletteSampleText, { color: currentPreset.textSecondary }]}>배경</Text>
+                <Text style={[styles.paletteSampleText, { color: currentTheme.colors.textSecondary }]}>배경</Text>
               </View>
             </View>
           </View>
@@ -275,6 +288,8 @@ export default function SettingsScreen({ navigation }) {
             <View style={styles.themeGrid}>
               {presets.map((preset) => {
                 const isSelected = currentThemeId === preset.id;
+                const swatchPrimary = currentTheme.isDark ? preset.dark.primary : preset.primary;
+                const swatchLight = currentTheme.isDark ? preset.dark.primaryLight : preset.primaryLight;
                 return (
                   <TouchableOpacity
                     key={preset.id}
@@ -283,27 +298,27 @@ export default function SettingsScreen({ navigation }) {
                       isSelected && [
                         styles.themeOptionCardSelected,
                         {
-                          borderColor: preset.primary,
-                          backgroundColor: (preset.primaryLight || '#e0f2fe') + '35',
+                          borderColor: swatchPrimary,
+                          backgroundColor: swatchLight + '55',
                         },
                       ],
                     ]}
                     onPress={() => setThemeId(preset.id)}
                     activeOpacity={0.7}
                   >
-                    <View style={[styles.themeColorChip, { backgroundColor: preset.primary }]} />
+                    <View style={[styles.themeColorChip, { backgroundColor: swatchPrimary }]} />
                     <View style={styles.themeInfo}>
                       <View style={styles.themeTitleRow}>
                         <Text
                           style={[
                             styles.themeName,
-                            isSelected && [styles.themeNameSelected, { color: preset.primary }],
+                            isSelected && [styles.themeNameSelected, { color: swatchPrimary }],
                           ]}
                         >
                           {preset.name}
                         </Text>
                         {isSelected && (
-                          <Feather name="check" size={16} color={preset.primary} style={styles.themeCheckIcon} />
+                          <Feather name="check" size={16} color={swatchPrimary} style={styles.themeCheckIcon} />
                         )}
                       </View>
                       <Text style={styles.themeSubtitle}>
@@ -347,6 +362,21 @@ export default function SettingsScreen({ navigation }) {
           <Text style={styles.loadingText}>처리 중입니다...</Text>
         </View>
       )}
+
+      <ConfirmModal
+        visible={confirmState.visible}
+        title={confirmState.action === 'restore' ? '데이터 복원' : '구글 계정 연결 해제'}
+        message={
+          confirmState.action === 'restore'
+            ? '구글 드라이브의 백업 데이터로 현재 기기의 데이터를 덮어씁니다. 계속하시겠습니까?'
+            : '구글 계정 연결을 해제하시겠습니까?'
+        }
+        confirmText={confirmState.action === 'restore' ? '복원하기' : '연결 해제'}
+        cancelText="취소"
+        isDestructive={true}
+        onConfirm={confirmState.action === 'restore' ? executeRestore : executeSignOut}
+        onCancel={() => setConfirmState({ visible: false, action: null })}
+      />
     </ScrollView>
   );
 }
@@ -360,12 +390,12 @@ const createStyles = (theme) => StyleSheet.create({
   },
 
   previewCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1.5,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -385,7 +415,6 @@ const createStyles = (theme) => StyleSheet.create({
     borderRadius: 12,
   },
   previewBadgeText: {
-    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: 'bold',
     marginLeft: 4,
@@ -414,7 +443,6 @@ const createStyles = (theme) => StyleSheet.create({
   paletteSampleText: {
     fontSize: 11.5,
     fontWeight: 'bold',
-    color: '#FFFFFF',
   },
   paletteSampleBg: {
     borderWidth: 1,
@@ -439,7 +467,7 @@ const createStyles = (theme) => StyleSheet.create({
     borderRadius: theme.roundness,
     borderWidth: 1,
     borderColor: theme.colors.outline,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: theme.colors.cardBgTint,
   },
   themeColorChip: {
     width: 28,
@@ -480,11 +508,11 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.textPrimary,
   },
   card: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
     padding: theme.spacing.lg,
     marginBottom: 16,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -510,7 +538,7 @@ const createStyles = (theme) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.cardBgTint,
     padding: 12,
     borderRadius: theme.roundness,
     borderWidth: 1,
@@ -554,7 +582,7 @@ const createStyles = (theme) => StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    backgroundColor: theme.colors.errorSubtleBg,
   },
   signOutText: {
     fontSize: 12,
@@ -562,7 +590,7 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.error,
   },
   noAccountContainer: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.cardBgTint,
     padding: 14,
     borderRadius: theme.roundness,
     alignItems: 'center',
@@ -604,14 +632,14 @@ const createStyles = (theme) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#059669',
+    backgroundColor: theme.colors.emerald,
     padding: 14,
     borderRadius: theme.roundness,
   },
   helpButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.colors.inputBg,
     padding: 14,
     borderRadius: theme.roundness,
     borderWidth: 1,
@@ -631,7 +659,7 @@ const createStyles = (theme) => StyleSheet.create({
   loadingOverlay: {
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    backgroundColor: theme.colors.loadingOverlayBg,
     justifyContent: 'center',
     alignItems: 'center',
   },

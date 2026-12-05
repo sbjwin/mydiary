@@ -243,6 +243,7 @@ export default function RecordPrintModal({
                           </Text>
                         </View>
                         <Calendar
+                          key={theme.isDark ? 'dark' : 'light'}
                           current={activeDatePicker === 'start' ? customStartDate : customEndDate}
                           onDayPress={(day) => {
                             if (activeDatePicker === 'start') {
@@ -259,7 +260,14 @@ export default function RecordPrintModal({
                             setActiveDatePicker(null);
                           }}
                           theme={{
+                            backgroundColor: theme.colors.cardBg,
+                            calendarBackground: theme.colors.cardBg,
+                            dayTextColor: theme.colors.textPrimary,
+                            textDisabledColor: theme.colors.outline,
+                            monthTextColor: theme.colors.textPrimary,
+                            textSectionTitleColor: theme.colors.textSecondary,
                             selectedDayBackgroundColor: theme.colors.primary,
+                            selectedDayTextColor: theme.colors.onPrimary,
                             todayTextColor: theme.colors.primary,
                             arrowColor: theme.colors.primary,
                           }}
@@ -289,8 +297,8 @@ export default function RecordPrintModal({
 
             <ActionMenuItem
               icon="share-2"
-              iconColor="#0284C7"
-              iconBgColor="#E0F2FE"
+              iconColor={theme.colors.info}
+              iconBgColor={theme.colors.infoLight}
               title="PDF 파일 공유 (카톡/메시지)"
               subtitle={
                 printType === 'student'
@@ -309,17 +317,17 @@ export default function RecordPrintModal({
 const createStyles = (theme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: theme.colors.modalBackdrop,
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     paddingBottom: 24,
     maxHeight: '90%',
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,

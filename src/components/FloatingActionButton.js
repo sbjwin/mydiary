@@ -25,7 +25,7 @@ export default function FloatingActionButton({
   const theme = activeTheme || defaultTheme;
 
   const bg = backgroundColor || theme.colors.primary;
-  const color = iconColor || theme.colors.onPrimary || '#FFFFFF';
+  const color = iconColor || theme.colors.onPrimary;
   const isExtended = !!label;
 
   return (
@@ -67,9 +67,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 6,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.28,
     shadowRadius: 4.65,
   },
   fabCircular: {

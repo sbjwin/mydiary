@@ -38,32 +38,32 @@ export default function StatusBadge({
 
   switch (status) {
     case 'done':
-      bg = theme.colors.successLight || '#DCFCE7';
-      text = theme.colors.successDark || '#15803D';
+      bg = theme.colors.successLight;
+      text = theme.colors.successDark;
       defaultLabel = '일지 완료';
       defaultIcon = 'check-circle';
       break;
     case 'planned':
-      bg = theme.colors.amberLight || '#FEF3C7';
-      text = theme.colors.amberDark || '#B45309';
+      bg = theme.colors.amberLight;
+      text = theme.colors.amberDark;
       defaultLabel = '수업 예정';
       defaultIcon = 'clock';
       break;
     case 'active':
-      bg = theme.colors.infoLight || '#EFF6FF';
-      border = theme.colors.infoBorder || '#BFDBFE';
-      text = theme.colors.infoDark || '#1E40AF';
+      bg = theme.colors.infoLight;
+      border = theme.colors.infoBorder;
+      text = theme.colors.infoDark;
       defaultLabel = '재원';
       break;
     case 'paused':
-      bg = theme.colors.surfaceVariant || '#F3F4F6';
-      border = theme.colors.outline || '#E5E7EB';
-      text = theme.colors.textSecondary || '#6B7280';
+      bg = theme.colors.surfaceVariant;
+      border = theme.colors.outline;
+      text = theme.colors.textSecondary;
       defaultLabel = '휴회';
       break;
     case 'error':
-      bg = theme.colors.errorLight || '#FEE2E2';
-      text = theme.colors.errorDark || '#B91C1C';
+      bg = theme.colors.errorLight;
+      text = theme.colors.errorDark;
       defaultLabel = '오류';
       defaultIcon = 'alert-circle';
       break;

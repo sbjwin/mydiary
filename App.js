@@ -1,7 +1,7 @@
 import 'react-native-gesture-handler';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StatusBar, TouchableOpacity, StyleSheet } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import HelpScreen from './src/screens/HelpScreen';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { ToastProvider } from './src/components/ToastProvider';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -50,17 +51,17 @@ function MainTabs({ navigation }) {
 
           return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: theme.colors.primary || '#007AFF',
-        tabBarInactiveTintColor: theme.colors.textSecondary || '#64748B',
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarHideOnKeyboard: true,
         headerStyle: {
-          backgroundColor: theme.colors.surface || '#FFFFFF',
+          backgroundColor: theme.colors.surface,
           elevation: 0,
           shadowOpacity: 0,
           borderBottomWidth: 1,
-          borderBottomColor: theme.colors.outline || '#E0E0E0',
+          borderBottomColor: theme.colors.outline,
         },
-        headerTintColor: theme.colors.textPrimary || '#333333',
+        headerTintColor: theme.colors.textPrimary,
         headerTitleStyle: {
           fontWeight: 'bold',
           fontSize: 18,
@@ -77,13 +78,13 @@ function MainTabs({ navigation }) {
             <MaterialCommunityIcons
               name="help-circle-outline"
               size={24}
-              color={theme.colors.primary || '#4a7c92'}
+              color={theme.colors.primary}
             />
           </TouchableOpacity>
         ),
         tabBarStyle: {
-          backgroundColor: theme.colors.surface || '#FFFFFF',
-          borderTopColor: theme.colors.outline || '#E0E0E0',
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.outline,
         },
       })}
     >
@@ -99,25 +100,45 @@ function MainTabs({ navigation }) {
 function AppNavigator() {
   const { theme } = useTheme();
 
+  const navTheme = useMemo(() => {
+    const base = theme.isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      dark: theme.isDark,
+      colors: {
+        ...base.colors,
+        primary: theme.colors.primary,
+        background: theme.colors.surfaceVariant,
+        card: theme.colors.surface,
+        text: theme.colors.textPrimary,
+        border: theme.colors.outline,
+        notification: theme.colors.error,
+      },
+    };
+  }, [theme]);
+
   return (
-    <NavigationContainer>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.surfaceVariant || '#f5f5f5'} />
+    <NavigationContainer theme={navTheme}>
+      <StatusBar
+        barStyle={theme.isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.colors.surface}
+      />
       <Stack.Navigator
         initialRouteName="MainTabs"
         screenOptions={{
           headerStyle: {
-            backgroundColor: theme.colors.surface || '#FFFFFF',
+            backgroundColor: theme.colors.surface,
             elevation: 0,
             shadowOpacity: 0,
             borderBottomWidth: 1,
-            borderBottomColor: theme.colors.outline || '#E0E0E0',
+            borderBottomColor: theme.colors.outline,
           },
-          headerTintColor: theme.colors.textPrimary || '#333333',
+          headerTintColor: theme.colors.textPrimary,
           headerTitleStyle: {
             fontWeight: 'bold',
             fontSize: 18,
           },
-          cardStyle: { backgroundColor: theme.colors.surfaceVariant || '#f9f9f9' },
+          cardStyle: { backgroundColor: theme.colors.surfaceVariant },
         }}
       >
         <Stack.Screen
@@ -149,7 +170,9 @@ export default function App() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <ThemeProvider>
-        <AppNavigator />
+        <ToastProvider>
+          <AppNavigator />
+        </ToastProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

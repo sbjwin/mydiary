@@ -120,7 +120,7 @@ export default function WeeklyExportModal({
 const createStyles = (theme, bottomInset) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: theme.colors.modalBackdrop || 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: theme.colors.modalBackdrop,
     justifyContent: 'flex-end',
   },
   pdfModalContent: {

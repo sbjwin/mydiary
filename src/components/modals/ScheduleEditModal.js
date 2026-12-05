@@ -187,22 +187,25 @@ export default function ScheduleEditModal({
                     style={styles.timeSelectorBtn}
                     onPress={() => setTimePickerVisible(true)}
                   >
-                    <Text style={styles.timeSelectorBtnText}>
-                      ⏰ {formStartTime || '10:00'}
-                    </Text>
+                    <View style={styles.timeSelectorLeft}>
+                      <Feather name="clock" size={14} color={theme.colors.primary} style={styles.timeSelectorIcon} />
+                      <Text style={styles.timeSelectorBtnText}>
+                        {formStartTime || '10:00'}
+                      </Text>
+                    </View>
                     <Feather name="chevron-down" size={15} color={theme.colors.primary} />
                   </TouchableOpacity>
                 </View>
 
                 {/* 과목 */}
                 <View style={styles.formGroup}>
-                  <Text style={styles.formLabel}>수업 과목 / 과정</Text>
+                  <Text style={styles.formLabel}>수업 과목</Text>
                   <TextInput
                     style={styles.formInput}
                     value={formSubject}
                     onChangeText={onChangeSubject}
                     placeholder="예: 파이썬, sketchup, C언어, 자바"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                   />
                 </View>
 
@@ -220,7 +223,7 @@ export default function ScheduleEditModal({
                       }, 120);
                     }}
                     placeholder="거주지 주소"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                     multiline={true}
                   />
                 </View>
@@ -238,14 +241,14 @@ export default function ScheduleEditModal({
                       }, 120);
                     }}
                     placeholder="(모)010-0000-0000&#10;(본)010-0000-0000"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                     multiline={true}
                   />
                 </View>
 
                 {/* 변동 메모 및 프리셋 */}
                 <View style={styles.formGroup}>
-                  <Text style={styles.formLabel}>이번 주 특이사항 / 변동 메모 (PDF에 인쇄됨)</Text>
+                  <Text style={styles.formLabel}>이번 주 특이사항 / 변동 메모 (보고서에 인쇄됨)</Text>
                   <View style={styles.presetChipRow}>
                     {['이번주만', '휴일', '아픔', '(30분 수업)'].map((chip) => (
                       <TouchableOpacity
@@ -268,7 +271,7 @@ export default function ScheduleEditModal({
                       }, 120);
                     }}
                     placeholder="예: => 이번주만, => 보강"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                   />
                 </View>
               </ScrollView>
@@ -293,7 +296,7 @@ export default function ScheduleEditModal({
                     <Feather
                       name="book-open"
                       size={16}
-                      color={matchedRecord ? '#16A34A' : theme.colors.primary}
+                      color={matchedRecord ? theme.colors.success : theme.colors.primary}
                     />
                     <Text
                       style={[
@@ -345,14 +348,14 @@ export default function ScheduleEditModal({
 const createStyles = (theme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: theme.colors.modalBackdrop,
     justifyContent: 'flex-end',
   },
   modalKeyboardAvoid: {
     flex: 1,
   },
   editModalContent: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: 20,
@@ -422,7 +425,7 @@ const createStyles = (theme) => StyleSheet.create({
   },
   studentPickerPlaceholder: {
     fontSize: 13,
-    color: theme.colors.outline,
+    color: theme.colors.placeholder,
   },
   daySelectRow: {
     flexDirection: 'row',
@@ -458,6 +461,13 @@ const createStyles = (theme) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 9,
   },
+  timeSelectorLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  timeSelectorIcon: {
+    marginRight: 6,
+  },
   timeSelectorBtnText: {
     fontSize: 13.5,
     fontWeight: '700',
@@ -483,15 +493,15 @@ const createStyles = (theme) => StyleSheet.create({
     marginBottom: 6,
   },
   presetChip: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.colors.errorLight,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   presetChipText: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '700',
-    color: '#B91C1C',
+    color: theme.colors.errorDark,
   },
   modalBtnRow: {
     flexDirection: 'row',
@@ -510,7 +520,7 @@ const createStyles = (theme) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.colors.errorLight,
   },
   modalDeleteBtnText: {
     fontSize: 12,
@@ -532,7 +542,7 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.primary,
   },
   modalRecordBtnTextDone: {
-    color: '#16A34A',
+    color: theme.colors.success,
   },
   modalSaveBtn: {
     flexDirection: 'row',

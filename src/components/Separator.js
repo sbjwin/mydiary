@@ -14,7 +14,7 @@ const Separator = React.memo(({ style }) => {
     <View
       style={[
         styles.separator,
-        { backgroundColor: theme.colors.outline || '#E2E8F0' },
+        { backgroundColor: theme.colors.outline },
         style,
       ]}
     />

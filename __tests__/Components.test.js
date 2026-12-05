@@ -12,6 +12,8 @@ import ScheduleEditModal from '../src/components/modals/ScheduleEditModal';
 import SegmentedControl from '../src/components/SegmentedControl';
 import StudentPickerModal from '../src/components/modals/StudentPickerModal';
 import WeeklyExportModal from '../src/components/modals/WeeklyExportModal';
+import { ToastProvider, useToast } from '../src/components/ToastProvider';
+import { Text, TouchableOpacity } from 'react-native';
 
 describe('공통 컴포넌트 단위 테스트', () => {
   test('Separator 컴포넌트가 오류 없이 렌더링되어야 함', () => {
@@ -265,6 +267,33 @@ describe('공통 컴포넌트 단위 테스트', () => {
     });
     const tree = JSON.stringify(component.toJSON());
     expect(tree).toContain('한글 문서 (.hwpx) 파일 공유');
+  });
+
+  test('ToastProvider가 showToast 호출 시 비차단 토스트 메시지를 렌더링해야 함', () => {
+    function Trigger() {
+      const { showToast } = useToast();
+      return (
+        <TouchableOpacity onPress={() => showToast('저장 완료 테스트', 'success')}>
+          <Text>트리거</Text>
+        </TouchableOpacity>
+      );
+    }
+
+    let component;
+    act(() => {
+      component = renderer.create(
+        <ToastProvider>
+          <Trigger />
+        </ToastProvider>
+      );
+    });
+
+    const btn = component.root.findByType(TouchableOpacity);
+    act(() => {
+      btn.props.onPress();
+    });
+
+    expect(JSON.stringify(component.toJSON())).toContain('저장 완료 테스트');
   });
 });
 

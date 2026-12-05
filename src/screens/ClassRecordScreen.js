@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Alert,
   FlatList,
   Modal,
   KeyboardAvoidingView,
@@ -22,8 +21,10 @@ import { printClassRecords, shareClassRecords } from '../services/PrintService';
 import { getTodayFormatted } from '../utils/dateUtils';
 import { formatDisplayTime } from '../utils/stringUtils';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../components/ToastProvider';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
 import FloatingActionButton from '../components/FloatingActionButton';
+import ConfirmModal from '../components/ConfirmModal';
 import TimePickerModal from '../components/modals/TimePickerModal';
 import RecordPrintModal from '../components/modals/RecordPrintModal';
 
@@ -33,6 +34,7 @@ const PAGE_SIZE = 15;
 
 export default function ClassRecordScreen() {
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const navigation = useNavigation();
   const route = useRoute();
@@ -45,8 +47,9 @@ export default function ClassRecordScreen() {
   const [displayedRecords, setDisplayedRecords] = useState([]);
   const [page, setPage] = useState(1);
 
-  // 출력 모달 상태
+  // 출력 모달 및 삭제 확인 모달 상태
   const [printModalVisible, setPrintModalVisible] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   // 상단 헤더 우측 인쇄/공유 버튼
   useLayoutEffect(() => {
@@ -237,7 +240,7 @@ export default function ClassRecordScreen() {
   // 기록 저장 처리 (추가 또는 수정)
   const handleSaveRecord = async () => {
     if (!editingDate) {
-      Alert.alert('알림', '날짜를 지정해야 합니다.');
+      showToast('수업 날짜를 지정해야 합니다.', 'warning');
       return;
     }
 
@@ -253,38 +256,38 @@ export default function ClassRecordScreen() {
       if (editingRecord) {
         // 수정
         await Database.updateClassRecord(editingRecord.id, recordData);
+        showToast('수업 일지가 수정되었습니다.', 'success');
       } else {
         // 추가
         await Database.addClassRecord(recordData);
+        showToast('새 수업 일지가 등록되었습니다.', 'success');
       }
       setModalVisible(false);
       loadData(); // 최신 데이터 다시 로드
     } catch (e) {
       console.error('Failed to save record:', e);
-      Alert.alert('오류', '저장에 실패했습니다.');
+      showToast('수업 일지 저장에 실패했습니다.', 'error');
     }
   };
 
   // 기록 삭제 처리
   const handleDeleteRecord = useCallback((id) => {
-    Alert.alert('기록 삭제', '이 수업 일지를 삭제하시겠습니까?', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '삭제',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await Database.deleteClassRecord(id);
-            loadData();
-            if (modalVisible) setModalVisible(false);
-          } catch (e) {
-            console.error('Failed to delete record:', e);
-            Alert.alert('오류', '삭제에 실패했습니다.');
-          }
-        }
-      }
-    ]);
-  }, [loadData, modalVisible]);
+    setDeleteTargetId(id);
+  }, []);
+
+  const executeDeleteRecord = async () => {
+    if (!deleteTargetId) return;
+    try {
+      await Database.deleteClassRecord(deleteTargetId);
+      setDeleteTargetId(null);
+      if (modalVisible) setModalVisible(false);
+      showToast('수업 일지가 삭제되었습니다.', 'info');
+      loadData();
+    } catch (e) {
+      console.error('Failed to delete record:', e);
+      showToast('삭제에 실패했습니다.', 'error');
+    }
+  };
 
   const renderRecordCard = useCallback(({ item }) => {
     const [, month, day] = item.class_date.split('-');
@@ -439,13 +442,16 @@ export default function ClassRecordScreen() {
                     }}
                   >
                     <View style={styles.selectorContentRow}>
-                      <Text style={styles.dateSelectorText}>
-                        📅 {editingDate || '날짜 선택'}
-                      </Text>
+                      <View style={styles.selectorIconTextRow}>
+                        <Feather name="calendar" size={16} color={theme.colors.primary} style={styles.selectorLeadingIcon} />
+                        <Text style={styles.dateSelectorText}>
+                          {editingDate || '날짜 선택'}
+                        </Text>
+                      </View>
                       <Feather
                         name={showDatePicker ? 'chevron-up' : 'chevron-down'}
                         size={18}
-                        color={theme.colors.outline}
+                        color={theme.colors.textSecondary}
                       />
                     </View>
                   </TouchableOpacity>
@@ -453,13 +459,21 @@ export default function ClassRecordScreen() {
                   {showDatePicker && (
                     <View style={styles.inlineCalendar}>
                       <Calendar
+                        key={theme.isDark ? 'dark' : 'light'}
                         current={editingDate}
                         onDayPress={(day) => {
                           setEditingDate(day.dateString);
                           setShowDatePicker(false);
                         }}
                         theme={{
+                          backgroundColor: theme.colors.cardBg,
+                          calendarBackground: theme.colors.cardBg,
+                          dayTextColor: theme.colors.textPrimary,
+                          textDisabledColor: theme.colors.outline,
+                          monthTextColor: theme.colors.textPrimary,
+                          textSectionTitleColor: theme.colors.textSecondary,
                           selectedDayBackgroundColor: theme.colors.primary,
+                          selectedDayTextColor: theme.colors.onPrimary,
                           todayTextColor: theme.colors.primary,
                           arrowColor: theme.colors.primary,
                         }}
@@ -490,13 +504,16 @@ export default function ClassRecordScreen() {
                     }}
                   >
                     <View style={styles.selectorContentRow}>
-                      <Text style={[styles.dateSelectorText, !editingTime && styles.placeholderText]}>
-                        ⏰ {editingTime || '수업 시간 선택'}
-                      </Text>
+                      <View style={styles.selectorIconTextRow}>
+                        <Feather name="clock" size={16} color={theme.colors.primary} style={styles.selectorLeadingIcon} />
+                        <Text style={[styles.dateSelectorText, !editingTime && styles.placeholderText]}>
+                          {editingTime || '수업 시간 선택'}
+                        </Text>
+                      </View>
                       <Feather
                         name="chevron-down"
                         size={18}
-                        color={theme.colors.outline}
+                        color={theme.colors.textSecondary}
                       />
                     </View>
                   </TouchableOpacity>
@@ -513,7 +530,7 @@ export default function ClassRecordScreen() {
                       if (focusedFieldRef.current === 'course') focusedFieldRef.current = null;
                     }}
                     placeholder="예: 파이썬 기초, 리액트 심화 등"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                   />
                 </View>
 
@@ -528,7 +545,7 @@ export default function ClassRecordScreen() {
                       if (focusedFieldRef.current === 'content') focusedFieldRef.current = null;
                     }}
                     placeholder="오늘 진행한 수업 내용을 기록하세요."
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                     multiline={true}
                     numberOfLines={6}
                     textAlignVertical="top"
@@ -578,6 +595,18 @@ export default function ClassRecordScreen() {
         onShareRecords={(stud, recs, title) => shareClassRecords(stud, recs, title)}
       />
 
+      {/* 일지 삭제 확인 모달 */}
+      <ConfirmModal
+        visible={Boolean(deleteTargetId)}
+        title="기록 삭제"
+        message="이 수업 일지를 삭제하시겠습니까?"
+        confirmText="삭제"
+        cancelText="취소"
+        isDestructive={true}
+        onConfirm={executeDeleteRecord}
+        onCancel={() => setDeleteTargetId(null)}
+      />
+
     </SafeAreaView>
   );
 }
@@ -609,12 +638,12 @@ const createStyles = (theme) => StyleSheet.create({
   printBarBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF6FF',
+    backgroundColor: theme.colors.infoSurface,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: theme.roundness,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: theme.colors.infoBorder,
   },
   printBarBtnText: {
     fontSize: 13,
@@ -670,11 +699,11 @@ const createStyles = (theme) => StyleSheet.create({
   },
   // 모던 카드 UI 
   cardContainer: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
     marginBottom: theme.spacing.md,
     padding: theme.spacing.md,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -741,7 +770,7 @@ const createStyles = (theme) => StyleSheet.create({
     gap: 16,
     paddingTop: theme.spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: '#F9FAFB',
+    borderTopColor: theme.colors.divider,
   },
   actionBtn: {
     flexDirection: 'row',
@@ -760,7 +789,7 @@ const createStyles = (theme) => StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: theme.colors.modalBackdrop,
   },
   modalScroll: {
     flexGrow: 1,
@@ -772,10 +801,10 @@ const createStyles = (theme) => StyleSheet.create({
     paddingTop: 36,
   },
   modalContent: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: 20,
     padding: 24,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
@@ -817,23 +846,30 @@ const createStyles = (theme) => StyleSheet.create({
     borderColor: theme.colors.outline,
     borderRadius: theme.roundness,
     padding: 14,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.inputBg,
   },
   dateSelectorActive: {
     borderColor: theme.colors.primary,
-    backgroundColor: '#EFF6FF',
+    backgroundColor: theme.colors.infoSurface,
   },
   selectorContentRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  selectorIconTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  selectorLeadingIcon: {
+    marginRight: 8,
+  },
   dateSelectorText: {
     fontSize: 14,
     color: theme.colors.textPrimary,
   },
   placeholderText: {
-    color: theme.colors.outline,
+    color: theme.colors.placeholder,
   },
   inlineCalendar: {
     marginTop: 8,
@@ -849,7 +885,7 @@ const createStyles = (theme) => StyleSheet.create({
     padding: 14,
     fontSize: 14,
     color: theme.colors.textPrimary,
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
   },
   contentTextArea: {
     height: 120,
@@ -874,7 +910,7 @@ const createStyles = (theme) => StyleSheet.create({
     fontSize: 16,
   },
   deleteModalBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: theme.colors.errorSubtleBg,
   },
   deleteModalBtnText: {
     color: theme.colors.error,

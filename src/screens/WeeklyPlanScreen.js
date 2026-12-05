@@ -19,9 +19,11 @@ import { getMondayOfWeek, getDateFromMondayOffset, getTodayFormatted } from '../
 import { formatPhoneInfo } from '../utils/stringUtils';
 import { printWeeklyReport, shareWeeklyReport, shareWeeklyReportDocx, shareWeeklyReportHwpx } from '../services/PrintService';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../components/ToastProvider';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
 import SegmentedControl from '../components/SegmentedControl';
 import StatusBadge from '../components/StatusBadge';
+import ConfirmModal from '../components/ConfirmModal';
 import CallManageModal from '../components/modals/CallManageModal';
 import WeeklyExportModal from '../components/modals/WeeklyExportModal';
 import ScheduleEditModal from '../components/modals/ScheduleEditModal';
@@ -49,9 +51,18 @@ const TIME_SLOTS = [
  */
 export default function WeeklyPlanScreen() {
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const navigation = useNavigation();
   const isFocused = useIsFocused();
+  const [confirmState, setConfirmState] = useState({
+    visible: false,
+    title: '',
+    message: '',
+    confirmText: '확인',
+    isDestructive: false,
+    onConfirm: null,
+  });
 
   // 현재 선택된 주의 월요일 날짜 (YYYY-MM-DD)
   const [currentMonday, setCurrentMonday] = useState(() => getMondayOfWeek(new Date()));
@@ -130,11 +141,11 @@ export default function WeeklyPlanScreen() {
       setWeeklyPlan(plan);
     } catch (error) {
       console.error('Failed to load weekly plan:', error);
-      Alert.alert('오류', '주간 계획 데이터를 불러오는 데 실패했습니다.');
+      showToast('주간 계획 데이터를 불러오는 데 실패했습니다.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [currentMonday]);
+  }, [currentMonday, showToast]);
 
   useEffect(() => {
     if (isFocused) {
@@ -304,16 +315,17 @@ export default function WeeklyPlanScreen() {
       await Database.saveWeeklyPlan(currentMonday, updatedPlan);
       setWeeklyPlan(updatedPlan);
       setEditModalVisible(false);
+      showToast(selectedItem ? '수업 일정이 수정되었습니다.' : '새 수업 일정이 등록되었습니다.', 'success');
     } catch (e) {
       console.error('Failed to save schedule item:', e);
-      Alert.alert('오류', '일정을 저장하는 도중 오류가 발생했습니다.');
+      showToast('일정을 저장하는 도중 오류가 발생했습니다.', 'error');
     }
   };
 
   // 수업 항목 저장 (중복 검사 포함)
   const handleSaveScheduleItem = async () => {
     if (!formStudentName.trim()) {
-      Alert.alert('알림', '학생 이름을 입력하거나 선택해 주세요.');
+      showToast('학생 이름을 입력하거나 선택해 주세요.', 'warning');
       return;
     }
 
@@ -401,86 +413,84 @@ export default function WeeklyPlanScreen() {
     });
 
     if (prevItems.length === 0) {
-      Alert.alert('알림', '복사해 올 지난주 시간표에 등록된 수업이 없습니다.');
+      showToast('복사해 올 지난주 시간표에 등록된 수업이 없습니다.', 'info');
       return;
     }
 
-    Alert.alert(
-      '지난주 시간표 복사',
-      `지난주(${prevMonday})의 정규 수업 ${prevItems.length}건을 이번 주 시간표로 복사하시겠습니까?\n\n※ 현재 이번 주에 작성된 시간표가 있다면 지난주 시간표로 대체됩니다.`,
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '복사하기',
-          onPress: async () => {
-            try {
-              setLoading(true);
-              const updatedPlan = await Database.copyWeeklyPlan(prevMonday, currentMonday);
-              setWeeklyPlan(updatedPlan);
-              Alert.alert('완료', `지난주 시간표 ${prevItems.length}건을 성공적으로 복사해 왔습니다.`);
-            } catch (e) {
-              console.error('Failed to copy prev weekly plan:', e);
-              Alert.alert('오류', '지난주 시간표를 복사하는 도중 오류가 발생했습니다.');
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    setConfirmState({
+      visible: true,
+      title: '지난주 시간표 복사',
+      message: `지난주(${prevMonday})의 정규 수업 ${prevItems.length}건을 이번 주 시간표로 복사하시겠습니까?\n\n※ 현재 이번 주에 작성된 시간표가 있다면 지난주 시간표로 대체됩니다.`,
+      confirmText: '복사하기',
+      isDestructive: false,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, visible: false }));
+        try {
+          setLoading(true);
+          const updatedPlan = await Database.copyWeeklyPlan(prevMonday, currentMonday);
+          setWeeklyPlan(updatedPlan);
+          showToast(`지난주 시간표 ${prevItems.length}건을 복사했습니다.`, 'success');
+        } catch (e) {
+          console.error('Failed to copy prev weekly plan:', e);
+          showToast('지난주 시간표 복사에 실패했습니다.', 'error');
+        } finally {
+          setLoading(false);
+        }
+      },
+    });
   };
 
   // 학생 기본 시간표 불러오기
   const handleLoadDefaultSchedule = async () => {
-    Alert.alert(
-      '기본 시간표 불러오기',
-      '학생 원장에 등록된 정규 수업 시간표를 불러오시겠습니까?\n\n※ 중복 시간은 1건으로 자동 정제되며, 현재 이번 주 시간표가 대체됩니다.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '불러오기',
-          onPress: async () => {
-            try {
-              setLoading(true);
-              const updatedPlan = await Database.loadWeeklyPlanFromStudentDefaults(currentMonday);
-              setWeeklyPlan(updatedPlan);
-              const count = updatedPlan?.scheduleItems?.length || 0;
-              Alert.alert('완료', `기본 시간표 ${count}건을 불러왔습니다.`);
-            } catch (e) {
-              console.error('Failed to load default schedules:', e);
-              Alert.alert('오류', '기본 시간표를 불러오는 도중 오류가 발생했습니다.');
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    setConfirmState({
+      visible: true,
+      title: '기본 시간표 불러오기',
+      message: '학생 원장에 등록된 정규 수업 시간표를 불러오시겠습니까?\n\n※ 중복 시간은 1건으로 자동 정제되며, 현재 이번 주 시간표가 대체됩니다.',
+      confirmText: '불러오기',
+      isDestructive: false,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, visible: false }));
+        try {
+          setLoading(true);
+          const updatedPlan = await Database.loadWeeklyPlanFromStudentDefaults(currentMonday);
+          setWeeklyPlan(updatedPlan);
+          const count = updatedPlan?.scheduleItems?.length || 0;
+          showToast(`기본 시간표 ${count}건을 불러왔습니다.`, 'success');
+        } catch (e) {
+          console.error('Failed to load default schedules:', e);
+          showToast('기본 시간표 불러오기에 실패했습니다.', 'error');
+        } finally {
+          setLoading(false);
+        }
+      },
+    });
   };
 
   // 수업 항목 삭제
   const handleDeleteScheduleItem = async (itemId) => {
-    Alert.alert('수업 일정 삭제', '이번 주 시간표에서 해당 수업을 제외하시겠습니까?', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '삭제',
-        style: 'destructive',
-        onPress: async () => {
-          const currentItems = weeklyPlan?.scheduleItems || [];
-          const updatedItems = currentItems.filter((it) => it.id !== itemId);
-          const updatedPlan = { ...weeklyPlan, scheduleItems: updatedItems };
+    setConfirmState({
+      visible: true,
+      title: '수업 일정 삭제',
+      message: '이번 주 시간표에서 해당 수업을 제외하시겠습니까?',
+      confirmText: '삭제',
+      isDestructive: true,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, visible: false }));
+        const currentItems = weeklyPlan?.scheduleItems || [];
+        const updatedItems = currentItems.filter((it) => it.id !== itemId);
+        const updatedPlan = { ...weeklyPlan, scheduleItems: updatedItems };
 
-          try {
-            await Database.saveWeeklyPlan(currentMonday, updatedPlan);
-            setWeeklyPlan(updatedPlan);
-            setEditModalVisible(false);
-          } catch (e) {
-            console.error('Failed to delete schedule item:', e);
-            Alert.alert('오류', '삭제 도중 오류가 발생했습니다.');
-          }
-        },
+        try {
+          await Database.saveWeeklyPlan(currentMonday, updatedPlan);
+          setWeeklyPlan(updatedPlan);
+          setEditModalVisible(false);
+          showToast('이번 주 시간표에서 제외되었습니다.', 'info');
+        } catch (e) {
+          console.error('Failed to delete schedule item:', e);
+          showToast('삭제 도중 오류가 발생했습니다.', 'error');
+        }
       },
-    ]);
+    });
   };
 
   // 하단 메모(주요사항, 전주결석, 특이사항) 저장
@@ -500,7 +510,7 @@ export default function WeeklyPlanScreen() {
   // 전화 관리 항목 추가
   const handleAddCallItem = async () => {
     if (!callName.trim()) {
-      Alert.alert('알림', '학생 이름을 입력해 주세요.');
+      showToast('학생 이름을 입력해 주세요.', 'warning');
       return;
     }
 
@@ -522,9 +532,10 @@ export default function WeeklyPlanScreen() {
       setCallName('');
       setCallContent('');
       setCallModalVisible(false);
+      showToast('전화 상담 기록이 추가되었습니다.', 'success');
     } catch (e) {
       console.error('Failed to add call item:', e);
-      Alert.alert('오류', '전화 관리 항목을 저장하지 못했습니다.');
+      showToast('전화 관리 항목을 저장하지 못했습니다.', 'error');
     }
   };
 
@@ -811,7 +822,9 @@ export default function WeeklyPlanScreen() {
                                       <Text style={[styles.cellItemTitle, isDone && styles.cellItemTitleDone]} numberOfLines={1}>
                                         {item.startTime} {item.studentName}
                                       </Text>
-                                      {isDone && <Text style={styles.doneCheckMark}>✅</Text>}
+                                      {isDone && (
+                                        <Feather name="check-circle" size={11} color={theme.colors.successDark} />
+                                      )}
                                     </View>
                                     {item.subject ? (
                                       <Text style={styles.cellItemSubject} numberOfLines={1}>
@@ -875,7 +888,12 @@ export default function WeeklyPlanScreen() {
                             <View style={styles.sundayCardHeader}>
                               <Text style={styles.sundayTimeText}>{item.startTime}</Text>
                               <Text style={styles.sundayNameText}>{item.studentName}</Text>
-                              {isDone && <Text style={styles.doneCheckMark}>✅ 완료</Text>}
+                              {isDone && (
+                                <View style={styles.sundayDoneBadge}>
+                                  <Feather name="check-circle" size={11} color={theme.colors.successDark} style={styles.sundayDoneIcon} />
+                                  <Text style={styles.doneCheckMark}>완료</Text>
+                                </View>
+                              )}
                             </View>
                             {item.subject ? <Text style={styles.sundaySubjectText}>{item.subject}</Text> : null}
                             {item.address ? <Text style={styles.sundayAddrText} numberOfLines={1}>{item.address}</Text> : null}
@@ -955,7 +973,7 @@ export default function WeeklyPlanScreen() {
                     <View key={item.id} style={[styles.timelineCard, isDone && styles.timelineCardDone]}>
                       <View style={styles.timelineCardTop}>
                         <View style={[styles.timeBadge, isDone && styles.timeBadgeDone]}>
-                          <Feather name="clock" size={13} color={isDone ? '#15803D' : theme.colors.primary} />
+                          <Feather name="clock" size={13} color={isDone ? theme.colors.successDark : theme.colors.primary} />
                           <Text style={[styles.timeBadgeText, isDone && styles.timeBadgeTextDone]}>
                             {item.startTime}
                           </Text>
@@ -1001,7 +1019,8 @@ export default function WeeklyPlanScreen() {
 
                       {item.statusNote ? (
                         <View style={styles.timelineNoteBox}>
-                          <Text style={styles.timelineNoteText}>📌 {item.statusNote}</Text>
+                          <Feather name="bookmark" size={12} color={theme.colors.errorDark} style={styles.timelineNoteIcon} />
+                          <Text style={styles.timelineNoteText}>{item.statusNote}</Text>
                         </View>
                       ) : null}
 
@@ -1066,7 +1085,7 @@ export default function WeeklyPlanScreen() {
                       }, 150);
                     }}
                     placeholder="#개학후 시간변동 체크&#10;#마감보고서 제출"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                     multiline={true}
                     numberOfLines={2}
                   />
@@ -1085,7 +1104,7 @@ export default function WeeklyPlanScreen() {
                       }, 150);
                     }}
                     placeholder="#유귀일: 개인사정"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                     multiline={true}
                     numberOfLines={2}
                   />
@@ -1104,7 +1123,7 @@ export default function WeeklyPlanScreen() {
                       }, 150);
                     }}
                     placeholder="공지사항이나 전달사항을 입력하세요"
-                    placeholderTextColor={theme.colors.outline}
+                    placeholderTextColor={theme.colors.placeholder}
                     multiline={true}
                     numberOfLines={2}
                   />
@@ -1195,6 +1214,17 @@ export default function WeeklyPlanScreen() {
         onShareHwpx={() => shareWeeklyReportHwpx(activeWeeklyPlan)}
       />
 
+      <ConfirmModal
+        visible={confirmState.visible}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        cancelText="취소"
+        isDestructive={confirmState.isDestructive}
+        onConfirm={() => confirmState.onConfirm && confirmState.onConfirm()}
+        onCancel={() => setConfirmState((prev) => ({ ...prev, visible: false }))}
+      />
+
     </SafeAreaView>
   );
 }
@@ -1202,7 +1232,7 @@ export default function WeeklyPlanScreen() {
 const createStyles = (theme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.colors.surfaceVariant,
   },
   topControlBar: {
     flexDirection: 'row',
@@ -1345,13 +1375,13 @@ const createStyles = (theme) => StyleSheet.create({
     paddingBottom: 40,
   },
   tableCard: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
     borderColor: theme.colors.outline + '30',
     marginBottom: 14,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
@@ -1362,7 +1392,7 @@ const createStyles = (theme) => StyleSheet.create({
   },
   tableHeaderRow: {
     flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.colors.tableHeaderBg,
     borderRadius: 6,
     overflow: 'hidden',
     marginBottom: 2,
@@ -1372,12 +1402,12 @@ const createStyles = (theme) => StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#CBD5E1',
+    backgroundColor: theme.colors.tableHeaderAccentBg,
   },
   timeHeaderLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#334155',
+    color: theme.colors.textPrimary,
   },
   dayHeaderCell: {
     width: 76,
@@ -1385,7 +1415,7 @@ const createStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: 1,
-    borderLeftColor: '#CBD5E1',
+    borderLeftColor: theme.colors.outline,
   },
   dayHeaderCellToday: {
     backgroundColor: theme.colors.primary,
@@ -1393,7 +1423,7 @@ const createStyles = (theme) => StyleSheet.create({
   dayHeaderLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#1E293B',
+    color: theme.colors.textPrimary,
   },
   dayHeaderLabelToday: {
     color: theme.colors.onPrimary,
@@ -1401,7 +1431,7 @@ const createStyles = (theme) => StyleSheet.create({
   tableBodyRow: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: theme.colors.borderLight,
     minHeight: 46,
   },
   timeCell: {
@@ -1409,28 +1439,28 @@ const createStyles = (theme) => StyleSheet.create({
     minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: theme.colors.tableCellMutedBg,
     borderRightWidth: 1,
-    borderRightColor: '#E2E8F0',
+    borderRightColor: theme.colors.borderLight,
   },
   timeCellText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#475569',
+    color: theme.colors.textSecondary,
   },
   scheduleCell: {
     width: 76,
     minHeight: 46,
     borderRightWidth: 1,
-    borderRightColor: '#E2E8F0',
+    borderRightColor: theme.colors.borderLight,
     padding: 3,
     justifyContent: 'center',
   },
   lunchRow: {
     flexDirection: 'row',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: theme.colors.amberLight,
     borderBottomWidth: 1,
-    borderBottomColor: '#FDE68A',
+    borderBottomColor: theme.colors.amberBorder,
     height: 28,
   },
   lunchContentCell: {
@@ -1441,12 +1471,12 @@ const createStyles = (theme) => StyleSheet.create({
   lunchText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#92400E',
+    color: theme.colors.amberText,
   },
   cellItemBox: {
     minHeight: 44,
     justifyContent: 'center',
-    backgroundColor: '#EFF6FF',
+    backgroundColor: theme.colors.infoSurface,
     borderRadius: 4,
     padding: 3,
     borderLeftWidth: 2,
@@ -1456,15 +1486,17 @@ const createStyles = (theme) => StyleSheet.create({
   cellItemTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#1E3A8A',
+    color: theme.colors.textPrimary,
+    flex: 1,
+    marginRight: 2,
   },
   cellItemSubject: {
     fontSize: 10.5,
-    color: '#2563EB',
+    color: theme.colors.infoDark,
   },
   cellItemNote: {
     fontSize: 10.5,
-    color: '#DC2626',
+    color: theme.colors.errorDark,
     fontWeight: '700',
   },
   cellEmptyPlaceholder: {
@@ -1476,7 +1508,7 @@ const createStyles = (theme) => StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: theme.colors.borderLight,
   },
   sundayHeaderRow: {
     flexDirection: 'row',
@@ -1485,7 +1517,7 @@ const createStyles = (theme) => StyleSheet.create({
     marginBottom: 8,
   },
   sundayBadge: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.colors.roseBadgeBg,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -1493,7 +1525,7 @@ const createStyles = (theme) => StyleSheet.create({
   sundayBadgeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#B91C1C',
+    color: theme.colors.errorDark,
   },
   sunAddBtn: {
     flexDirection: 'row',
@@ -1510,8 +1542,8 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.primary,
   },
   emptySundayText: {
-    fontSize: 11,
-    color: theme.colors.outline,
+    fontSize: 11.5,
+    color: theme.colors.textSecondary,
     textAlign: 'center',
     paddingVertical: 8,
   },
@@ -1519,11 +1551,11 @@ const createStyles = (theme) => StyleSheet.create({
     gap: 6,
   },
   sundayCard: {
-    backgroundColor: '#FFF1F2',
+    backgroundColor: theme.colors.roseLight,
     padding: 8,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#FECDD3',
+    borderColor: theme.colors.roseBorder,
   },
   sundayCardHeader: {
     flexDirection: 'row',
@@ -1534,29 +1566,33 @@ const createStyles = (theme) => StyleSheet.create({
   sundayTimeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#9F1239',
+    color: theme.colors.rose,
   },
   sundayNameText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#111827',
+    color: theme.colors.textPrimary,
   },
-  sundayPayTag: {
-    fontSize: 10,
-    color: '#4B5563',
+  sundayDoneBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 'auto',
+  },
+  sundayDoneIcon: {
+    marginRight: 3,
   },
   sundaySubjectText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
-    color: '#2563EB',
+    color: theme.colors.infoDark,
   },
   sundayAddrText: {
     fontSize: 11,
-    color: '#4B5563',
+    color: theme.colors.textSecondary,
   },
   sundayNoteText: {
     fontSize: 11,
-    color: '#DC2626',
+    color: theme.colors.errorDark,
     fontWeight: '700',
     marginTop: 2,
   },
@@ -1571,7 +1607,7 @@ const createStyles = (theme) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cardBg,
     marginRight: 8,
     alignItems: 'center',
     borderWidth: 1,
@@ -1598,7 +1634,7 @@ const createStyles = (theme) => StyleSheet.create({
   },
   dayTabDate: {
     fontSize: 11,
-    color: theme.colors.outline,
+    color: theme.colors.textSecondary,
     marginTop: 2,
   },
   dayTabDateActive: {
@@ -1616,22 +1652,8 @@ const createStyles = (theme) => StyleSheet.create({
     fontWeight: '800',
     color: theme.colors.textPrimary,
   },
-  addTimelineBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: theme.colors.surfaceVariant,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  addTimelineBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
   emptyTimelineBox: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cardBg,
     padding: 30,
     borderRadius: 12,
     alignItems: 'center',
@@ -1646,54 +1668,19 @@ const createStyles = (theme) => StyleSheet.create({
     marginTop: 10,
   },
   emptyTimelineSub: {
-    fontSize: 11,
-    color: theme.colors.outline,
+    fontSize: 12,
+    color: theme.colors.textSecondary,
     marginTop: 4,
     textAlign: 'center',
   },
-  emptyTimelineBtnRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
-  },
-  emptySubBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.primary + '60',
-  },
-  emptySubBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.primary,
-  },
-  emptyAddBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: theme.colors.primary,
-    borderRadius: 8,
-  },
-  emptyAddBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.onPrimary,
-  },
   timelineCard: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: theme.colors.outline + '20',
-    shadowColor: '#000',
+    borderColor: theme.colors.outline + '30',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
@@ -1725,17 +1712,6 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.textPrimary,
     marginRight: 6,
   },
-  payBadge: {
-    backgroundColor: theme.colors.surfaceVariant,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  payBadgeText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
   cardEditBtn: {
     marginLeft: 'auto',
     padding: 4,
@@ -1754,7 +1730,7 @@ const createStyles = (theme) => StyleSheet.create({
   timelineSubjectText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#2563EB',
+    color: theme.colors.infoDark,
   },
   timelineAddressText: {
     fontSize: 12,
@@ -1766,13 +1742,13 @@ const createStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     marginTop: 4,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: theme.colors.surfaceVariant,
     padding: 6,
     borderRadius: 6,
   },
   timelinePhoneText: {
-    fontSize: 11,
-    color: '#334155',
+    fontSize: 11.5,
+    color: theme.colors.textPrimary,
     flex: 1,
   },
   callSmallBtn: {
@@ -1790,16 +1766,22 @@ const createStyles = (theme) => StyleSheet.create({
   },
   timelineNoteBox: {
     marginTop: 6,
-    backgroundColor: '#FEF2F2',
-    padding: 6,
+    backgroundColor: theme.colors.errorLight,
+    padding: 8,
     borderRadius: 6,
     borderLeftWidth: 3,
-    borderLeftColor: '#EF4444',
+    borderLeftColor: theme.colors.error,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  timelineNoteIcon: {
+    marginRight: 6,
   },
   timelineNoteText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: '#DC2626',
+    color: theme.colors.errorDark,
+    flex: 1,
   },
   timelineActionRow: {
     flexDirection: 'row',
@@ -1807,7 +1789,7 @@ const createStyles = (theme) => StyleSheet.create({
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.outline + '15',
+    borderTopColor: theme.colors.outline + '25',
   },
   writeRecordBtn: {
     flexDirection: 'row',
@@ -1824,7 +1806,7 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.onPrimary,
   },
   bottomSectionCard: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: theme.colors.outline + '30',
@@ -1856,14 +1838,14 @@ const createStyles = (theme) => StyleSheet.create({
     gap: 4,
   },
   noteInputLabel: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
     color: theme.colors.textSecondary,
   },
   noteTextInput: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.colors.inputBg,
     borderWidth: 1,
-    borderColor: theme.colors.outline + '30',
+    borderColor: theme.colors.outline + '40',
     borderRadius: 6,
     padding: 8,
     fontSize: 12,
@@ -1901,28 +1883,28 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.primary,
   },
   emptyCallText: {
-    fontSize: 11,
-    color: theme.colors.outline,
+    fontSize: 11.5,
+    color: theme.colors.textSecondary,
     textAlign: 'center',
     paddingVertical: 6,
   },
   callItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.colors.inputBg,
     padding: 8,
     borderRadius: 6,
     marginBottom: 4,
   },
   callItemName: {
     width: 60,
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
     color: theme.colors.textPrimary,
   },
   callItemContent: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 11.5,
     color: theme.colors.textSecondary,
   },
   callDeleteBtn: {
@@ -1931,18 +1913,12 @@ const createStyles = (theme) => StyleSheet.create({
   mapPinIcon: {
     marginTop: 2,
   },
-  flex1: {
-    flex: 1,
-  },
-  flex1Half: {
-    flex: 1.5,
-  },
   cellItemBoxDone: {
-    backgroundColor: '#DCFCE7',
-    borderLeftColor: '#16A34A',
+    backgroundColor: theme.colors.successLight,
+    borderLeftColor: theme.colors.success,
   },
   cellItemTitleDone: {
-    color: '#15803D',
+    color: theme.colors.successDark,
   },
   cellItemHeaderRow: {
     flexDirection: 'row',
@@ -1950,119 +1926,43 @@ const createStyles = (theme) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   doneCheckMark: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '700',
-    color: '#16A34A',
+    color: theme.colors.successDark,
   },
   sundayCardDone: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: theme.colors.successSurface,
+    borderColor: theme.colors.successBorder,
   },
   timelineCardDone: {
-    borderColor: '#86EFAC',
-    backgroundColor: '#F0FDF4',
+    borderColor: theme.colors.successBorder,
+    backgroundColor: theme.colors.successSurface,
   },
   timeBadgeDone: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: theme.colors.successLight,
   },
   timeBadgeTextDone: {
-    color: '#15803D',
-  },
-  recurringBadge: {
-    backgroundColor: '#E0E7FF',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginRight: 4,
-  },
-  recurringBadgeTemp: {
-    backgroundColor: '#FEF3C7',
-  },
-  recurringBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#4338CA',
-  },
-  recurringBadgeTextTemp: {
-    color: '#B45309',
-  },
-  statusBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginRight: 4,
-  },
-  statusBadgeDone: {
-    backgroundColor: '#DCFCE7',
-  },
-  statusBadgePlanned: {
-    backgroundColor: '#FEF3C7',
-  },
-  statusBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  statusBadgeTextDone: {
-    color: '#15803D',
-  },
-  statusBadgeTextPlanned: {
-    color: '#D97706',
+    color: theme.colors.successDark,
   },
   timelineDoneContentBox: {
     marginTop: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.cardBg,
     padding: 8,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: theme.colors.successBorder,
   },
   timelineDoneContentLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#15803D',
+    color: theme.colors.successDark,
     marginBottom: 2,
   },
   timelineDoneContentText: {
     fontSize: 12,
-    color: '#166534',
+    color: theme.colors.successText,
   },
   writeRecordBtnDone: {
-    backgroundColor: '#16A34A',
-  },
-  recurringToggleRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  recurringToggleBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.outline + '40',
-    backgroundColor: theme.colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  recurringToggleBtnActive: {
-    backgroundColor: '#EEF2FF',
-    borderColor: '#6366F1',
-  },
-  recurringToggleBtnActiveTemp: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#F59E0B',
-  },
-  recurringToggleText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  recurringToggleTextActive: {
-    color: '#4F46E5',
-    fontWeight: '700',
-  },
-  recurringToggleTextActiveTemp: {
-    color: '#D97706',
-    fontWeight: '700',
+    backgroundColor: theme.colors.success,
   },
 });

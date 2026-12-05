@@ -54,7 +54,7 @@ const ConfirmModal = ({
               <Feather
                 name={iconName}
                 size={22}
-                color={isDestructive ? (theme.colors.error || '#BA1A1A') : (theme.colors.primary || '#4A7C92')}
+                color={isDestructive ? theme.colors.error : theme.colors.primary}
               />
             </View>
             <Text style={styles.title}>{title}</Text>
@@ -84,7 +84,7 @@ const ConfirmModal = ({
               activeOpacity={0.7}
             >
               {loading ? (
-                <ActivityIndicator size="small" color="#ffffff" />
+                <ActivityIndicator size="small" color={theme.colors.onPrimary} />
               ) : (
                 <Text style={styles.confirmButtonText}>{confirmText}</Text>
               )}
@@ -99,7 +99,7 @@ const ConfirmModal = ({
 const createStyles = (theme) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: theme.colors.modalBackdrop,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
@@ -107,11 +107,11 @@ const createStyles = (theme) => StyleSheet.create({
   dialogCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: theme.colors.surface || '#FFFFFF',
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness || 12,
     padding: 20,
     elevation: 8,
-    shadowColor: '#000000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
@@ -130,21 +130,21 @@ const createStyles = (theme) => StyleSheet.create({
     marginRight: 10,
   },
   iconWrapDestructive: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.colors.errorLight,
   },
   iconWrapNormal: {
-    backgroundColor: theme.colors.primaryLight || '#E0F2F1',
+    backgroundColor: theme.colors.primaryLight,
   },
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: theme.colors.textPrimary || '#1A1C1E',
+    color: theme.colors.textPrimary,
     flex: 1,
   },
   message: {
     fontSize: 14,
     lineHeight: 20,
-    color: theme.colors.textSecondary || '#44474E',
+    color: theme.colors.textSecondary,
     marginBottom: 20,
   },
   actionRow: {
@@ -156,14 +156,14 @@ const createStyles = (theme) => StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: theme.colors.surfaceVariant || '#F1F4F7',
+    backgroundColor: theme.colors.surfaceVariant,
     minWidth: 72,
     alignItems: 'center',
   },
   cancelButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.colors.textSecondary || '#44474E',
+    color: theme.colors.textSecondary,
   },
   confirmButton: {
     paddingVertical: 10,
@@ -173,15 +173,15 @@ const createStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
   },
   confirmButtonNormal: {
-    backgroundColor: theme.colors.primary || '#4A7C92',
+    backgroundColor: theme.colors.primary,
   },
   confirmButtonDestructive: {
-    backgroundColor: theme.colors.error || '#BA1A1A',
+    backgroundColor: theme.colors.error,
   },
   confirmButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#ffffff',
+    color: theme.colors.onPrimary,
   },
 });
 

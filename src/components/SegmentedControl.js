@@ -77,7 +77,7 @@ const createStyles = (theme) => StyleSheet.create({
   },
   tabButtonActive: {
     backgroundColor: theme.colors.cardBg || theme.colors.white || theme.colors.surface,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 3,

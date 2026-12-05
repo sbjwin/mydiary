@@ -21,6 +21,7 @@ import {
   shareClassRecords
 } from '../services/PrintService';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../components/ToastProvider';
 import { getTodayFormatted } from '../utils/dateUtils';
 import StudentStatusModal from '../components/modals/StudentStatusModal';
 import RecordPrintModal from '../components/modals/RecordPrintModal';
@@ -32,6 +33,7 @@ import SegmentedControl from '../components/SegmentedControl';
 
 export default function StudentListScreen() {
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const navigation = useNavigation();
   const isFocused = useIsFocused();
@@ -163,11 +165,11 @@ export default function StudentListScreen() {
         reason: pauseReason.trim(),
       });
       setPauseModalVisible(false);
-      Alert.alert('완료', `${selectedStudent.name} 학생이 휴회 처리되었습니다.`);
+      showToast(`${selectedStudent.name} 학생이 휴회 처리되었습니다.`, 'success');
       await loadStudents();
     } catch (e) {
       console.error('Failed to pause student:', e);
-      Alert.alert('오류', '휴회 처리에 실패했습니다.');
+      showToast('휴회 처리에 실패했습니다.', 'error');
     }
   };
 
@@ -180,11 +182,11 @@ export default function StudentListScreen() {
         reason: resumeReason.trim(),
       });
       setResumeModalVisible(false);
-      Alert.alert('완료', `${selectedStudent.name} 학생의 재수강이 시작되었습니다.`);
+      showToast(`${selectedStudent.name} 학생의 재수강이 시작되었습니다.`, 'success');
       await loadStudents();
     } catch (e) {
       console.error('Failed to resume student:', e);
-      Alert.alert('오류', '재수강 처리에 실패했습니다.');
+      showToast('재수강 처리에 실패했습니다.', 'error');
     }
   };
 
@@ -252,9 +254,17 @@ export default function StudentListScreen() {
             />
           </View>
           <Text style={styles.termSummaryText}>{termSummary}</Text>
-          <Text style={styles.mobilePhone}>
-            {item.mobile_phone ? `📱 ${item.mobile_phone}` : item.phone_number ? `📞 ${item.phone_number}` : '전화번호 없음'}
-          </Text>
+          <View style={styles.phoneRow}>
+            <Feather
+              name={item.mobile_phone ? 'smartphone' : 'phone'}
+              size={12}
+              color={theme.colors.textSecondary}
+              style={styles.phoneIcon}
+            />
+            <Text style={styles.mobilePhone}>
+              {item.mobile_phone || item.phone_number || '전화번호 없음'}
+            </Text>
+          </View>
         </View>
         <View style={styles.arrowIcon}>
           <Feather name="more-vertical" size={18} color={theme.colors.textSecondary} />
@@ -271,7 +281,7 @@ export default function StudentListScreen() {
         <TextInput
           style={styles.searchInput}
           placeholder="이름, 학교, 전화번호 검색..."
-          placeholderTextColor={theme.colors.outline}
+          placeholderTextColor={theme.colors.placeholder}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
@@ -372,8 +382,8 @@ export default function StudentListScreen() {
                 {/* 메뉴 2: 학생 정보 수정 */}
                 <ActionMenuItem
                   icon="edit-3"
-                  iconColor="#0284C7"
-                  iconBgColor="#E0F2FE"
+                  iconColor={theme.colors.info}
+                  iconBgColor={theme.colors.infoLight}
                   title="학생 정보 수정"
                   subtitle="연락처, 주소, 학부모 정보를 수정합니다"
                   onPress={handleNavigateToDetail}
@@ -382,8 +392,8 @@ export default function StudentListScreen() {
                 {/* 메뉴 3: 학생 카드 출력 */}
                 <ActionMenuItem
                   icon="user-check"
-                  iconColor="#059669"
-                  iconBgColor="#ECFDF5"
+                  iconColor={theme.colors.emerald}
+                  iconBgColor={theme.colors.emeraldLight}
                   title="학생 카드 출력"
                   subtitle="인적사항 및 학부모 정보 카드를 인쇄/공유합니다"
                   onPress={handleOpenStudentPrint}
@@ -392,8 +402,8 @@ export default function StudentListScreen() {
                 {/* 메뉴 4: 수업일지 보고서 출력 */}
                 <ActionMenuItem
                   icon="printer"
-                  iconColor="#DB2777"
-                  iconBgColor="#FDF2F8"
+                  iconColor={theme.colors.pink}
+                  iconBgColor={theme.colors.pinkLight}
                   title="수업일지 보고서 출력"
                   subtitle="전체 수업 기록 일지를 인쇄하거나 PDF로 공유합니다"
                   onPress={handleOpenRecordsPrint}
@@ -403,8 +413,8 @@ export default function StudentListScreen() {
                 {selectedStudent.status === 'paused' ? (
                   <ActionMenuItem
                     icon="play-circle"
-                    iconColor="#16A34A"
-                    iconBgColor="#DCFCE7"
+                    iconColor={theme.colors.success}
+                    iconBgColor={theme.colors.successLight}
                     title="재수강(복귀) 시작"
                     subtitle="학생의 새로운 수강 차수를 시작하고 재원생으로 전환합니다"
                     onPress={handleOpenResumeModal}
@@ -412,8 +422,8 @@ export default function StudentListScreen() {
                 ) : (
                   <ActionMenuItem
                     icon="pause-circle"
-                    iconColor="#EA580C"
-                    iconBgColor="#FFEDD5"
+                    iconColor={theme.colors.warning}
+                    iconBgColor={theme.colors.warningLight}
                     title="휴회 처리"
                     subtitle="현재 수강 차수를 마감하고 휴회 상태로 전환합니다"
                     onPress={handleOpenPauseModal}
@@ -566,6 +576,13 @@ const createStyles = (theme) => StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 4,
   },
+  phoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  phoneIcon: {
+    marginRight: 5,
+  },
   mobilePhone: {
     fontSize: 14,
     color: theme.colors.textSecondary,
@@ -579,17 +596,17 @@ const createStyles = (theme) => StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: theme.colors.modalBackdrop,
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     paddingBottom: 24,
     maxHeight: '90%',
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,

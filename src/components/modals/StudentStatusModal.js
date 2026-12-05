@@ -89,6 +89,7 @@ export default function StudentStatusModal({
         <TouchableOpacity
           style={[
             styles.centerModalOverlay,
+            { backgroundColor: theme.colors.modalBackdrop },
             isKeyboardVisible && styles.centerModalOverlayKeyboard,
           ]}
           activeOpacity={1}
@@ -101,7 +102,7 @@ export default function StudentStatusModal({
           }}
         >
           <TouchableOpacity
-            style={[styles.dialogCard, { backgroundColor: theme.colors.surface || theme.colors.white }]}
+            style={[styles.dialogCard, { backgroundColor: theme.colors.cardBg, shadowColor: theme.colors.shadowColor }]}
             activeOpacity={1}
             onPress={(e) => e.stopPropagation()}
           >
@@ -131,9 +132,12 @@ export default function StudentStatusModal({
                   setShowDatePicker(!showDatePicker);
                 }}
               >
-                <Text style={[styles.dateSelectorText, { color: theme.colors.textPrimary }]}>
-                  📅 {date || 'YYYY-MM-DD'}
-                </Text>
+                <View style={styles.dateRowLeft}>
+                  <Feather name="calendar" size={16} color={theme.colors.primary} style={styles.dateIcon} />
+                  <Text style={[styles.dateSelectorText, { color: theme.colors.textPrimary }]}>
+                    {date || 'YYYY-MM-DD'}
+                  </Text>
+                </View>
                 <Feather
                   name={showDatePicker ? 'chevron-up' : 'chevron-down'}
                   size={16}
@@ -144,6 +148,7 @@ export default function StudentStatusModal({
               {showDatePicker && (
                 <View style={[styles.inlineCalendar, { borderColor: theme.colors.secondaryContainer }]}>
                   <Calendar
+                    key={theme.isDark ? 'dark' : 'light'}
                     current={date || undefined}
                     markedDates={date ? { [date]: { selected: true } } : undefined}
                     onDayPress={(day) => {
@@ -151,7 +156,14 @@ export default function StudentStatusModal({
                       setShowDatePicker(false);
                     }}
                     theme={{
+                      backgroundColor: theme.colors.cardBg,
+                      calendarBackground: theme.colors.cardBg,
+                      dayTextColor: theme.colors.textPrimary,
+                      textDisabledColor: theme.colors.outline,
+                      monthTextColor: theme.colors.textPrimary,
+                      textSectionTitleColor: theme.colors.textSecondary,
                       selectedDayBackgroundColor: theme.colors.primary,
+                      selectedDayTextColor: theme.colors.onPrimary,
                       todayTextColor: theme.colors.primary,
                       arrowColor: theme.colors.primary,
                     }}
@@ -164,15 +176,15 @@ export default function StudentStatusModal({
                 style={[
                   styles.dialogInput,
                   {
-                    borderColor: theme.colors.outline + '40',
+                    borderColor: theme.colors.outline + '60',
                     color: theme.colors.textPrimary,
-                    backgroundColor: theme.colors.surfaceVariant + '30',
+                    backgroundColor: theme.colors.inputBg,
                   },
                 ]}
                 value={reason}
                 onChangeText={onReasonChange}
                 placeholder={reasonPlaceholder}
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
               />
 
               <View style={styles.dialogBtnRow}>
@@ -186,7 +198,7 @@ export default function StudentStatusModal({
                   style={[styles.dialogConfirmBtn, { backgroundColor: confirmBtnBg }]}
                   onPress={onConfirm}
                 >
-                  <Text style={styles.dialogConfirmBtnText}>{confirmBtnText}</Text>
+                  <Text style={[styles.dialogConfirmBtnText, { color: theme.colors.onPrimary }]}>{confirmBtnText}</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>
@@ -203,7 +215,6 @@ const styles = StyleSheet.create({
   },
   centerModalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -218,7 +229,6 @@ const styles = StyleSheet.create({
     maxHeight: '88%',
     borderRadius: 18,
     padding: 22,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
@@ -265,6 +275,13 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     marginBottom: 12,
   },
+  dateRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dateIcon: {
+    marginRight: 8,
+  },
   dateSelectorText: {
     fontSize: 14,
     fontWeight: '600',
@@ -301,6 +318,5 @@ const styles = StyleSheet.create({
   dialogConfirmBtnText: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#FFFFFF',
   },
 });

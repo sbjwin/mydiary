@@ -226,7 +226,7 @@ export default function StudentPickerModal({
 const createStyles = (theme) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: theme.colors.modalBackdrop || 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: theme.colors.modalBackdrop,
     justifyContent: 'flex-end',
   },
   overlayKeyboard: {
@@ -238,12 +238,12 @@ const createStyles = (theme) => StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   content: {
-    backgroundColor: theme.colors.cardBg || theme.colors.white || theme.colors.surface,
+    backgroundColor: theme.colors.cardBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     height: '75%',
     padding: 20,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,

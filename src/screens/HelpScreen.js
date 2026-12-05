@@ -102,7 +102,7 @@ export default function HelpScreen() {
     },
     {
       q: '앱의 테마 색상(디자인 스타일)을 변경할 수 있나요?',
-      a: '네! [설정] 메뉴의 [화면 테마] 탭에서 클래식 슬레이트, 오션 블루, 포레스트 세이지, 로열 라벤더, 웜 선셋 등 5가지 테마 프리셋 중 마음에 드는 디자인을 선택하시면 앱의 모든 화면에 즉시 적용됩니다.'
+      a: '네! [설정] 메뉴의 [화면 테마] 탭에서 외관 모드(시스템 설정/라이트/다크)와 클래식 슬레이트, 오션 블루, 포레스트 세이지, 로열 라벤더, 웜 선셋 등 5가지 색상 프리셋을 조합하여 앱 전체에 즉시 적용할 수 있습니다.'
     },
     {
       q: '주간 업무 보고서(한글 hwpx / 워드 docx / PDF)는 어떻게 생성하나요?',
@@ -178,7 +178,10 @@ export default function HelpScreen() {
                 <Text style={styles.cardDesc}>{guide.desc}</Text>
 
                 <View style={styles.tipsContainer}>
-                  <Text style={styles.tipsHeading}>💡 핵심 활용 팁</Text>
+                  <View style={styles.tipsHeadingRow}>
+                    <Feather name="zap" size={14} color={theme.colors.primary} style={styles.tipsHeadingIcon} />
+                    <Text style={styles.tipsHeading}>핵심 활용 팁</Text>
+                  </View>
                   {guide.tips.map((tip, idx) => (
                     <View key={idx} style={styles.tipItem}>
                       <Text style={styles.bullet}>•</Text>
@@ -322,11 +325,11 @@ const createStyles = (theme) => StyleSheet.create({
     lineHeight: 16,
   },
   card: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
     padding: theme.spacing.lg,
     marginBottom: 16,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -357,17 +360,24 @@ const createStyles = (theme) => StyleSheet.create({
     marginBottom: 12,
   },
   tipsContainer: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.colors.inputBg,
     borderRadius: 8,
     padding: 12,
     borderLeftWidth: 3,
     borderLeftColor: theme.colors.primary,
   },
+  tipsHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  tipsHeadingIcon: {
+    marginRight: 6,
+  },
   tipsHeading: {
     fontSize: 13,
     fontWeight: 'bold',
     color: theme.colors.primary,
-    marginBottom: 6,
   },
   tipItem: {
     flexDirection: 'row',
@@ -387,12 +397,12 @@ const createStyles = (theme) => StyleSheet.create({
     lineHeight: 18,
   },
   profileCard: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
     padding: theme.spacing.lg,
     alignItems: 'center',
     marginBottom: 16,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -442,7 +452,7 @@ const createStyles = (theme) => StyleSheet.create({
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.colors.inputBg,
     padding: 12,
     borderRadius: 8,
     borderWidth: 1,
@@ -488,7 +498,7 @@ const createStyles = (theme) => StyleSheet.create({
   },
   faqDivider: {
     height: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: theme.colors.divider,
     marginVertical: 10,
   },
   faqARow: {
@@ -499,8 +509,8 @@ const createStyles = (theme) => StyleSheet.create({
   faqABadge: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#059669',
-    backgroundColor: '#D1FAE5',
+    color: theme.colors.emerald,
+    backgroundColor: theme.colors.emeraldLight,
     width: 24,
     height: 24,
     textAlign: 'center',

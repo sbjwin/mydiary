@@ -55,6 +55,7 @@ export default function CallManageModal({
         <TouchableOpacity
           style={[
             styles.modalOverlay,
+            { backgroundColor: theme.colors.modalBackdrop },
             isKeyboardVisible && styles.modalOverlayKeyboard,
             isKeyboardVisible && Platform.OS === 'android' && { paddingBottom: Math.max(keyboardHeight * 0.5, 80) },
           ]}
@@ -67,7 +68,7 @@ export default function CallManageModal({
             }
           }}
         >
-          <View style={[styles.callModalContent, { backgroundColor: theme.colors.surface || theme.colors.white }]} onStartShouldSetResponder={() => true}>
+          <View style={[styles.callModalContent, { backgroundColor: theme.colors.cardBg, shadowColor: theme.colors.shadowColor }]} onStartShouldSetResponder={() => true}>
             <View style={[styles.modalHeader, { borderBottomColor: theme.colors.surfaceVariant }]}>
               <Text style={[styles.modalTitle, { color: theme.colors.textPrimary }]}>전화 관리 상담 추가</Text>
               <TouchableOpacity onPress={onClose}>
@@ -107,7 +108,7 @@ export default function CallManageModal({
                 value={callContent}
                 onChangeText={onChangeCallContent}
                 placeholder="예: 화요일 통화, 교재 변경 안내"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
               />
             </View>
 
@@ -130,7 +131,6 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
@@ -141,7 +141,6 @@ const styles = StyleSheet.create({
   callModalContent: {
     borderRadius: 18,
     padding: 20,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 10,

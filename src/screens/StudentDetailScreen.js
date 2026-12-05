@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Alert,
   KeyboardAvoidingView,
   Keyboard,
   Platform,
@@ -18,6 +17,7 @@ import { Database } from '../database/Database';
 import { printStudentProfile, shareStudentProfile } from '../services/PrintService';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../components/ToastProvider';
 import { getTodayFormatted } from '../utils/dateUtils';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
 import StatusBadge from '../components/StatusBadge';
@@ -32,6 +32,7 @@ import ConfirmModal from '../components/ConfirmModal';
  */
 export default function StudentDetailScreen() {
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -40,6 +41,7 @@ export default function StudentDetailScreen() {
   const initialSnapshotRef = useRef(null);
   const isSavedRef = useRef(false);
   const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const [pendingRemoveAction, setPendingRemoveAction] = useState(null);
 
   const isEditMode = !!studentId;
@@ -269,12 +271,12 @@ export default function StudentDetailScreen() {
           }
         } catch (e) {
           console.error('Failed to load student details:', e);
-          Alert.alert('오류', '학생 정보를 불러오지 못했습니다.');
+          showToast('학생 정보를 불러오지 못했습니다.', 'error');
         }
       };
       fetchStudent();
     }
-  }, [studentId, isEditMode]);
+  }, [studentId, isEditMode, showToast]);
 
   // 기본 수업 일정 추가/삭제 헬퍼
   const handleAddDefaultSchedule = () => {
@@ -334,10 +336,10 @@ export default function StudentDetailScreen() {
         });
       }
       setPauseModalVisible(false);
-      Alert.alert('완료', `${name} 학생이 휴회 처리되었습니다.`);
+      showToast(`${name} 학생이 휴회 처리되었습니다.`, 'success');
     } catch (e) {
       console.error('Failed to pause student:', e);
-      Alert.alert('오류', '휴회 처리에 실패했습니다.');
+      showToast('휴회 처리에 실패했습니다.', 'error');
     }
   };
 
@@ -362,17 +364,17 @@ export default function StudentDetailScreen() {
         });
       }
       setResumeModalVisible(false);
-      Alert.alert('완료', `${name} 학생의 재수강이 시작되었습니다.`);
+      showToast(`${name} 학생의 재수강이 시작되었습니다.`, 'success');
     } catch (e) {
       console.error('Failed to resume student:', e);
-      Alert.alert('오류', '재수강 처리에 실패했습니다.');
+      showToast('재수강 처리에 실패했습니다.', 'error');
     }
   };
 
   // 저장 처리
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('알림', '이름은 필수 항목입니다.');
+      showToast('학생 이름은 필수 항목입니다.', 'warning');
       return;
     }
 
@@ -410,47 +412,36 @@ export default function StudentDetailScreen() {
       if (isEditMode) {
         await Database.updateStudent(studentId, studentData);
         isSavedRef.current = true;
-        Alert.alert('완료', '학생 정보가 수정되었습니다.', [
-          { text: '확인', onPress: () => navigation.goBack() },
-        ]);
+        showToast('학생 정보가 수정되었습니다.', 'success');
+        navigation.goBack();
       } else {
         await Database.addStudent(studentData);
         isSavedRef.current = true;
-        Alert.alert('완료', '새로운 학생이 등록되었습니다.', [
-          { text: '확인', onPress: () => navigation.goBack() },
-        ]);
+        showToast('새로운 학생이 등록되었습니다.', 'success');
+        navigation.goBack();
       }
     } catch (e) {
       console.error('Failed to save student:', e);
-      Alert.alert('오류', '학생 정보를 저장하는 도중 오류가 발생했습니다.');
+      showToast('학생 정보를 저장하는 도중 오류가 발생했습니다.', 'error');
     }
   };
 
   // 삭제 처리
   const handleDelete = () => {
-    Alert.alert(
-      '학생 삭제',
-      `정말로 ${name} 학생을 삭제하시겠습니까?\n(해당 학생의 수업 기록도 모두 삭제됩니다.)`,
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '삭제',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await Database.deleteStudent(studentId);
-              isSavedRef.current = true;
-              Alert.alert('완료', '학생 주소록이 삭제되었습니다.', [
-                { text: '확인', onPress: () => navigation.goBack() }
-              ]);
-            } catch (e) {
-              console.error('Failed to delete student:', e);
-              Alert.alert('오류', '삭제하는 동안 오류가 발생했습니다.');
-            }
-          }
-        }
-      ]
-    );
+    setDeleteConfirmVisible(true);
+  };
+
+  const executeDelete = async () => {
+    setDeleteConfirmVisible(false);
+    try {
+      await Database.deleteStudent(studentId);
+      isSavedRef.current = true;
+      showToast('학생 정보가 삭제되었습니다.', 'info');
+      navigation.goBack();
+    } catch (e) {
+      console.error('Failed to delete student:', e);
+      showToast('삭제하는 동안 오류가 발생했습니다.', 'error');
+    }
   };
 
   return (
@@ -500,34 +491,34 @@ export default function StudentDetailScreen() {
                     style={[styles.statusToggleBtn, styles.statusToggleResumeBtn]}
                     onPress={handleOpenResumeModal}
                   >
-                    <Feather name="play" size={13} color="#FFF" style={styles.statusToggleBtnIcon} />
-                    <Text style={styles.statusToggleBtnText}>재수강 시작</Text>
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity
-                    style={[styles.statusToggleBtn, styles.statusTogglePauseBtn]}
-                    onPress={handleOpenPauseModal}
-                  >
-                    <Feather name="pause" size={13} color="#FFF" style={styles.statusToggleBtnIcon} />
-                    <Text style={styles.statusToggleBtnText}>휴회 처리</Text>
-                  </TouchableOpacity>
-                )
+                    <Feather name="play" size={13} color={theme.colors.onPrimary} style={styles.statusToggleBtnIcon} />
+                  <Text style={styles.statusToggleBtnText}>재수강 시작</Text>
+                </TouchableOpacity>
               ) : (
                 <TouchableOpacity
-                  style={[
-                    styles.statusToggleBtn,
-                    status === 'paused' ? styles.statusToggleResumeBtn : styles.statusTogglePauseBtn,
-                  ]}
-                  onPress={() => setStatus((prev) => (prev === 'paused' ? 'active' : 'paused'))}
-                  accessibilityRole="button"
-                  accessibilityLabel="초기 수강 상태 전환"
+                  style={[styles.statusToggleBtn, styles.statusTogglePauseBtn]}
+                  onPress={handleOpenPauseModal}
                 >
-                  <Feather
-                    name={status === 'paused' ? 'play' : 'pause'}
-                    size={13}
-                    color="#FFF"
-                    style={styles.statusToggleBtnIcon}
-                  />
+                  <Feather name="pause" size={13} color={theme.colors.onPrimary} style={styles.statusToggleBtnIcon} />
+                  <Text style={styles.statusToggleBtnText}>휴회 처리</Text>
+                </TouchableOpacity>
+              )
+            ) : (
+              <TouchableOpacity
+                style={[
+                  styles.statusToggleBtn,
+                  status === 'paused' ? styles.statusToggleResumeBtn : styles.statusTogglePauseBtn,
+                ]}
+                onPress={() => setStatus((prev) => (prev === 'paused' ? 'active' : 'paused'))}
+                accessibilityRole="button"
+                accessibilityLabel="초기 수강 상태 전환"
+              >
+                <Feather
+                  name={status === 'paused' ? 'play' : 'pause'}
+                  size={13}
+                  color={theme.colors.onPrimary}
+                  style={styles.statusToggleBtnIcon}
+                />
                   <Text style={styles.statusToggleBtnText}>
                     {status === 'paused' ? '재원으로 변경' : '휴회로 변경'}
                   </Text>
@@ -549,9 +540,12 @@ export default function StudentDetailScreen() {
                   setShowEnrolledDatePicker(!showEnrolledDatePicker);
                 }}
               >
-                <Text style={styles.dateSelectorText}>
-                  📅 {firstEnrolledDate || 'YYYY-MM-DD'}
-                </Text>
+                <View style={styles.dateSelectorLeft}>
+                  <Feather name="calendar" size={16} color={theme.colors.primary} style={styles.dateSelectorIcon} />
+                  <Text style={styles.dateSelectorText}>
+                    {firstEnrolledDate || 'YYYY-MM-DD'}
+                  </Text>
+                </View>
                 <Feather
                   name={showEnrolledDatePicker ? 'chevron-up' : 'chevron-down'}
                   size={18}
@@ -562,6 +556,7 @@ export default function StudentDetailScreen() {
               {showEnrolledDatePicker && (
                 <View style={styles.inlineCalendar}>
                   <Calendar
+                    key={theme.isDark ? 'dark' : 'light'}
                     current={firstEnrolledDate || undefined}
                     markedDates={firstEnrolledDate ? { [firstEnrolledDate]: { selected: true } } : undefined}
                     onDayPress={(day) => {
@@ -569,7 +564,14 @@ export default function StudentDetailScreen() {
                       setShowEnrolledDatePicker(false);
                     }}
                     theme={{
+                      backgroundColor: theme.colors.cardBg,
+                      calendarBackground: theme.colors.cardBg,
+                      dayTextColor: theme.colors.textPrimary,
+                      textDisabledColor: theme.colors.outline,
+                      monthTextColor: theme.colors.textPrimary,
+                      textSectionTitleColor: theme.colors.textSecondary,
                       selectedDayBackgroundColor: theme.colors.primary,
+                      selectedDayTextColor: theme.colors.onPrimary,
                       todayTextColor: theme.colors.primary,
                       arrowColor: theme.colors.primary,
                     }}
@@ -645,7 +647,7 @@ export default function StudentDetailScreen() {
                 value={name}
                 onChangeText={setName}
                 placeholder="이름을 입력하세요"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
               />
             </View>
 
@@ -656,7 +658,7 @@ export default function StudentDetailScreen() {
                 value={schoolGrade}
                 onChangeText={setSchoolGrade}
                 placeholder="예: 서초초 3학년"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
               />
             </View>
             <View style={styles.inputGroup}>
@@ -666,7 +668,7 @@ export default function StudentDetailScreen() {
                 value={residentNumber}
                 onChangeText={handleResidentNumberChange}
                 placeholder="###### - #######"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
                 keyboardType="numbers-and-punctuation"
               />
             </View>
@@ -678,7 +680,7 @@ export default function StudentDetailScreen() {
                 value={address}
                 onChangeText={setAddress}
                 placeholder="거주지 주소를 상세히 입력하세요"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
                 multiline={true}
                 numberOfLines={2}
                 textAlignVertical="top"
@@ -692,7 +694,7 @@ export default function StudentDetailScreen() {
                 value={phoneNumber}
                 onChangeText={(text) => setPhoneNumber(formatPhoneNumber(text))}
                 placeholder="02-000-0000"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
                 keyboardType="phone-pad"
               />
             </View>
@@ -703,7 +705,7 @@ export default function StudentDetailScreen() {
                 value={mobilePhone}
                 onChangeText={(text) => setMobilePhone(formatPhoneNumber(text))}
                 placeholder="010-0000-0000"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
                 keyboardType="phone-pad"
               />
             </View>
@@ -715,7 +717,7 @@ export default function StudentDetailScreen() {
                 value={email}
                 onChangeText={setEmail}
                 placeholder="example@studio.com"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
@@ -754,7 +756,7 @@ export default function StudentDetailScreen() {
                 value={parentName}
                 onChangeText={setParentName}
                 placeholder="학부모 성함"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
               />
             </View>
             <View style={styles.inputGroup}>
@@ -764,7 +766,7 @@ export default function StudentDetailScreen() {
                 value={parentMobilePhone}
                 onChangeText={(text) => setParentMobilePhone(formatPhoneNumber(text))}
                 placeholder="010-0000-0000"
-                placeholderTextColor={theme.colors.outline}
+                placeholderTextColor={theme.colors.placeholder}
                 keyboardType="phone-pad"
               />
             </View>
@@ -842,9 +844,12 @@ export default function StudentDetailScreen() {
                           setActiveScheduleIdForTime(sched.id);
                         }}
                       >
-                        <Text style={styles.schedTimeSelectorText}>
-                          ⏰ {sched.startTime || '10:00'}
-                        </Text>
+                        <View style={styles.schedTimeLeft}>
+                          <Feather name="clock" size={13} color={theme.colors.primary} style={styles.schedTimeIcon} />
+                          <Text style={styles.schedTimeSelectorText}>
+                            {sched.startTime || '10:00'}
+                          </Text>
+                        </View>
                         <Feather name="chevron-down" size={14} color={theme.colors.primary} />
                       </TouchableOpacity>
                     </View>
@@ -861,7 +866,7 @@ export default function StudentDetailScreen() {
                           }, 150);
                         }}
                         placeholder="예: 파이썬, C언어, 자바"
-                        placeholderTextColor={theme.colors.outline}
+                        placeholderTextColor={theme.colors.placeholder}
                       />
                     </View>
                   </View>
@@ -887,7 +892,7 @@ export default function StudentDetailScreen() {
                 }, 150);
               }}
               placeholder="학생에 대한 특이사항이나 수업 참고 내용을 입력하세요"
-              placeholderTextColor={theme.colors.outline}
+              placeholderTextColor={theme.colors.placeholder}
               multiline={true}
               numberOfLines={4}
               textAlignVertical="top"
@@ -967,6 +972,18 @@ export default function StudentDetailScreen() {
             setLeaveConfirmVisible(false);
             setPendingRemoveAction(null);
           }}
+        />
+
+        {/* 학생 삭제 확인 모달 */}
+        <ConfirmModal
+          visible={deleteConfirmVisible}
+          title="학생 삭제"
+          message={`정말로 ${name || '이'} 학생을 삭제하시겠습니까?\n(해당 학생의 수업 기록도 모두 삭제됩니다.)`}
+          confirmText="삭제"
+          cancelText="취소"
+          isDestructive={true}
+          onConfirm={executeDelete}
+          onCancel={() => setDeleteConfirmVisible(false)}
         />
 
         {/* 휴회 처리 입력 모달 */}
@@ -1052,12 +1069,12 @@ const createStyles = (theme) => StyleSheet.create({
   printHeaderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF6FF',
+    backgroundColor: theme.colors.infoSurface,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: theme.roundness,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: theme.colors.infoBorder,
   },
   printHeaderBtnText: {
     fontSize: 13,
@@ -1086,10 +1103,10 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.textPrimary,
   },
   cardContainer: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
     padding: theme.spacing.lg,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -1111,7 +1128,7 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.error,
   },
   input: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.inputBg,
     borderRadius: theme.roundness,
     borderWidth: 1,
     borderColor: theme.colors.outline,
@@ -1139,8 +1156,8 @@ const createStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
   },
   toggleBtnActive: {
-    backgroundColor: theme.colors.white,
-    shadowColor: '#000',
+    backgroundColor: theme.colors.cardBg,
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
@@ -1158,7 +1175,7 @@ const createStyles = (theme) => StyleSheet.create({
     backgroundColor: theme.colors.white,
     borderRadius: theme.roundness,
     overflow: 'hidden',
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -1211,9 +1228,9 @@ const createStyles = (theme) => StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: theme.colors.bottomBarBg,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.05)',
+    borderTopColor: theme.colors.bottomBarBorder,
     paddingHorizontal: 20,
     paddingTop: 16,
     zIndex: 40,
@@ -1245,7 +1262,7 @@ const createStyles = (theme) => StyleSheet.create({
   deleteButton: {
     paddingHorizontal: 16,
     height: 52,
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    backgroundColor: theme.colors.errorSubtleBg,
     borderRadius: 9999,
     flexDirection: 'row',
     justifyContent: 'center',
@@ -1307,7 +1324,7 @@ const createStyles = (theme) => StyleSheet.create({
     borderRadius: theme.roundness,
     borderWidth: 1,
     borderColor: theme.colors.surfaceVariant,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 3,
@@ -1380,6 +1397,13 @@ const createStyles = (theme) => StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 7,
   },
+  schedTimeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  schedTimeIcon: {
+    marginRight: 5,
+  },
   schedTimeSelectorText: {
     fontSize: 13,
     fontWeight: '700',
@@ -1389,6 +1413,13 @@ const createStyles = (theme) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  dateSelectorLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dateSelectorIcon: {
+    marginRight: 8,
   },
   dateSelectorBtnActive: {
     borderColor: theme.colors.primary,
@@ -1412,24 +1443,24 @@ const createStyles = (theme) => StyleSheet.create({
     borderRadius: 6,
   },
   statusBadgeActive: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: theme.colors.infoSurface,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: theme.colors.infoBorder,
   },
   statusBadgePaused: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: theme.colors.surfaceVariant,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: theme.colors.outline,
   },
   statusBadgeText: {
     fontSize: 12,
     fontWeight: '700',
   },
   statusBadgeTextActive: {
-    color: '#2563EB',
+    color: theme.colors.infoDark,
   },
   statusBadgeTextPaused: {
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   statusActionRow: {
     flexDirection: 'row',
@@ -1463,10 +1494,10 @@ const createStyles = (theme) => StyleSheet.create({
     borderRadius: 8,
   },
   statusToggleResumeBtn: {
-    backgroundColor: '#16A34A',
+    backgroundColor: theme.colors.success,
   },
   statusTogglePauseBtn: {
-    backgroundColor: '#EA580C',
+    backgroundColor: theme.colors.warning,
   },
   statusToggleBtnIcon: {
     marginRight: 4,
@@ -1474,7 +1505,7 @@ const createStyles = (theme) => StyleSheet.create({
   statusToggleBtnText: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: theme.colors.onPrimary,
   },
   termsHistoryContainer: {
     marginTop: 10,
@@ -1508,7 +1539,7 @@ const createStyles = (theme) => StyleSheet.create({
     marginRight: 8,
   },
   termBadgeText: {
-    color: '#FFF',
+    color: theme.colors.onPrimary,
     fontSize: 11,
     fontWeight: 'bold',
   },
@@ -1524,20 +1555,20 @@ const createStyles = (theme) => StyleSheet.create({
     borderRadius: 4,
   },
   termChipActive: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: theme.colors.successLight,
   },
   termChipPaused: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: theme.colors.surfaceVariant,
   },
   termStatusChipText: {
     fontSize: 11,
     fontWeight: '700',
   },
   termChipTextActive: {
-    color: '#16A34A',
+    color: theme.colors.successDark,
   },
   termChipTextPaused: {
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   termReasonText: {
     fontSize: 11.5,

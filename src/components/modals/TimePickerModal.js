@@ -157,12 +157,12 @@ export default function TimePickerModal({
       statusBarTranslucent
     >
       <TouchableOpacity
-        style={styles.modalOverlay}
+        style={[styles.modalOverlay, { backgroundColor: theme.colors.modalBackdrop }]}
         activeOpacity={1}
         onPress={onClose}
       >
         <View
-          style={[styles.timePickerModalContent, { backgroundColor: theme.colors.white }]}
+          style={[styles.timePickerModalContent, { backgroundColor: theme.colors.cardBg }]}
           onStartShouldSetResponder={() => true}
         >
           <View style={[styles.modalHeader, { borderBottomColor: theme.colors.surfaceVariant }]}>
@@ -196,7 +196,7 @@ export default function TimePickerModal({
 
             {/* 1. 빠른 프리셋 */}
             <Text style={[styles.timePickerSectionTitle, { color: theme.colors.textSecondary }]}>
-              ⚡ 추천 / 빠른 선택
+              추천 / 빠른 선택
             </Text>
             <ScrollView
               horizontal
@@ -240,7 +240,7 @@ export default function TimePickerModal({
               <TouchableOpacity
                 style={[
                   styles.timeAmpmTab,
-                  parsedTime.ampm === '오전' && [styles.timeAmpmTabActive, { backgroundColor: theme.colors.white }],
+                  parsedTime.ampm === '오전' && [styles.timeAmpmTabActive, { backgroundColor: theme.colors.cardBg, shadowColor: theme.colors.shadowColor }],
                 ]}
                 onPress={() => handleAmpmChange('오전')}
               >
@@ -257,7 +257,7 @@ export default function TimePickerModal({
               <TouchableOpacity
                 style={[
                   styles.timeAmpmTab,
-                  parsedTime.ampm === '오후' && [styles.timeAmpmTabActive, { backgroundColor: theme.colors.white }],
+                  parsedTime.ampm === '오후' && [styles.timeAmpmTabActive, { backgroundColor: theme.colors.cardBg, shadowColor: theme.colors.shadowColor }],
                 ]}
                 onPress={() => handleAmpmChange('오후')}
               >
@@ -367,7 +367,6 @@ export default function TimePickerModal({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   timePickerModalContent: {
@@ -448,7 +447,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   timeAmpmTabActive: {
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     elevation: 2,

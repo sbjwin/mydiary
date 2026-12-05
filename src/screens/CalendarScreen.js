@@ -209,8 +209,8 @@ export default function CalendarScreen() {
     const isPlannedOnly = item.status === 'planned';
 
     // 달력의 점 색상과 동일한 규칙으로 카드 왼쪽 띠(Border) 색상 결정
-    const dotColors = [theme.colors.primary, '#8D6E63', '#78909C', '#5C6BC0', '#4DB6AC'];
-    const cardColor = isPlannedOnly ? '#F59E0B' : dotColors[index % dotColors.length];
+    const dotColors = [theme.colors.primary, theme.colors.indigo, theme.colors.emerald, theme.colors.amber, theme.colors.pink];
+    const cardColor = isPlannedOnly ? theme.colors.amber : dotColors[index % dotColors.length];
 
     // 시간 포맷팅 (항상 2줄로 일관되게 표시: 예: 오전 / 10:00, 오후 / 05:30)
     let periodText = '수업';
@@ -283,7 +283,8 @@ export default function CalendarScreen() {
 
           {item.statusNote ? (
             <View style={styles.plannedNoteBox}>
-              <Text style={styles.plannedNoteText}>📌 {item.statusNote}</Text>
+              <Feather name="bookmark" size={12} color={theme.colors.errorDark} style={styles.noteBoxIcon} />
+              <Text style={styles.plannedNoteText}>{item.statusNote}</Text>
             </View>
           ) : (
             <View style={styles.previewContainer}>
@@ -362,6 +363,7 @@ export default function CalendarScreen() {
       >
         <View style={styles.calendarContainer}>
           <Calendar
+            key={theme.isDark ? 'dark' : 'light'}
             current={selectedDate}
             monthFormat={'yyyy년 MM월'} // 년도와 월을 한글화
             onDayPress={handleDayPress}
@@ -372,6 +374,7 @@ export default function CalendarScreen() {
               calendarBackground: theme.colors.surface,
               arrowColor: theme.colors.primary,
               monthTextColor: theme.colors.textPrimary,
+              textSectionTitleColor: theme.colors.textSecondary,
               textMonthFontWeight: 'bold',
               textDayHeaderFontWeight: '600',
             }}
@@ -497,10 +500,10 @@ const createStyles = (theme) => StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   agendaCard: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.cardBg,
     borderRadius: theme.roundness,
     marginBottom: theme.spacing.md,
-    shadowColor: '#000',
+    shadowColor: theme.colors.shadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -657,20 +660,20 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.colors.onSecondaryContainer,
   },
   plannedAgendaCard: {
-    borderLeftColor: '#F59E0B',
-    backgroundColor: '#FFFBEB',
+    borderLeftColor: theme.colors.amber,
+    backgroundColor: theme.colors.amberSurface,
     borderWidth: 1,
-    borderColor: '#FEF3C7',
+    borderColor: theme.colors.amberBorder,
   },
   timeAmPmPlanned: {
     fontSize: 11,
-    color: '#D97706',
+    color: theme.colors.amber,
     fontWeight: '600',
   },
   timeTextLargePlanned: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#B45309',
+    color: theme.colors.amberDark,
     marginTop: 1,
   },
   nameWithStatusRow: {
@@ -680,7 +683,7 @@ const createStyles = (theme) => StyleSheet.create({
     flexWrap: 'wrap',
   },
   plannedBadge: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: theme.colors.amberLight,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -688,10 +691,10 @@ const createStyles = (theme) => StyleSheet.create({
   plannedBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#D97706',
+    color: theme.colors.amber,
   },
   completedBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: theme.colors.successLight,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -699,7 +702,7 @@ const createStyles = (theme) => StyleSheet.create({
   completedBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#15803D',
+    color: theme.colors.successDark,
   },
   writeActionBtn: {
     backgroundColor: theme.colors.primary,
@@ -716,18 +719,24 @@ const createStyles = (theme) => StyleSheet.create({
   },
   plannedNoteBox: {
     marginTop: 6,
-    backgroundColor: '#FEF2F2',
-    padding: 6,
+    backgroundColor: theme.colors.errorLight,
+    padding: 8,
     borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  noteBoxIcon: {
+    marginRight: 6,
   },
   plannedNoteText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: '#DC2626',
+    color: theme.colors.errorDark,
+    flex: 1,
   },
   plannedPromptText: {
     fontSize: 12,
-    color: '#92400E',
+    color: theme.colors.amberText,
     fontStyle: 'italic',
   },
 });
