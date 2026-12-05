@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-05: iOS Podfile `GoogleUtilities`·`RecaptchaInterop` 모듈 헤더 활성화 (by Antigravity)
+
+* **원인 분석**:
+  * `GoogleSignIn`의 하위 Swift Pod인 `AppCheckCore`가 정적 라이브러리 통합 시 `GoogleUtilities` 및 `RecaptchaInterop`의 모듈 맵(`modular_headers`)을 요구하여 `pod install` 마지막 검증 단계에서 실패함.
+* **반영 내역 (What landed)**:
+  * **[ios/Podfile](../ios/Podfile)**: 전역 `use_modular_headers!` 대신 React Native C++ Pod 충돌을 피하기 위해 `pod 'GoogleUtilities', :modular_headers => true` 및 `pod 'RecaptchaInterop', :modular_headers => true`를 선택적으로 활성화.
+
+---
+
 ## 2026-12-05: iOS CocoaPods 자동 링크(`expo-modules-autolinking`) ENOENT 오류 해결 (by Antigravity)
 
 * **원인 분석**:
