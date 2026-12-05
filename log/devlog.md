@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-05: iOS CocoaPods 자동 링크(`expo-modules-autolinking`) ENOENT 오류 해결 (by Antigravity)
+
+* **원인 분석**:
+  * `devDependencies`에 포함된 `@bam.tech/react-native-make/react-native.config.js`가 현재 작업 디렉터리(`'.'`) 기준 `node_modules/@bam.tech/react-native-make`를 `lstatSync`로 조회해, `ios/` 디렉터리에서 `pod install` 실행 시 `ios/node_modules/...` `ENOENT` 예외가 발생하며 `expo-modules-autolinking react-native-config`가 종료 코드 1(빈 JSON 출력)로 실패함.
+* **반영 내역 (What landed)**:
+  * **[package.json](../package.json)**: `expo.autolinking.exclude`에 `"@bam.tech/react-native-make"`를 등록해 `ios/` 디렉터리 내 자동 링크 탐색 대상에서 제외.
+
+---
+
 ## 2026-12-05: iOS 무료 미서명 IPA 전용 CI/CD 최적화 및 설치 가이드 반영 (by Antigravity)
 
 * **반영 내역 (What landed)**:
