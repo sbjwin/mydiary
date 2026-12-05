@@ -1,7 +1,7 @@
 # ⚖️ MyDiary 주요 기술 의사결정 기록 (Architecture Decision Records - ADR)
 
 > **문서 목적**: MyDiary 프로젝트에서 내린 아키텍처 및 기술 스택 선정 이유, 대안 검토 결과 및 제약 조건을 기록한 단일 진실 공급원입니다. AI 에이전트가 기존 설계를 임의로 변경하지 않도록 방지합니다.  
-> **최종 갱신일**: 2026-10-21  
+> **최종 갱신일**: 2026-12-06  
 > **총괄 관리자**: 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)
 
 ---
@@ -49,3 +49,17 @@
 * **결정**:
   * `Database.js`의 스키마 명칭, 주간시간표 독립 저장 알고리즘, HWPX XML 태그 규격은 양방향 1:1 동기화합니다.
   * 단, UI 프레임워크(React Native vs React DOM)와 파일 I/O(Expo Sharing vs Electron fs)는 각 플랫폼의 고유 영역으로 엄격히 격리합니다.
+
+---
+
+## ADR-005: iOS 무료 미서명 CI/CD (`macos-26` / Xcode 26) 및 선택적 Modular Headers 채택
+
+* **일자**: 2026-12-06
+* **상태**: `Accepted (결정됨)`
+* **맥락**: Android APK 외에 iOS 기기 배포를 자동화하되 Apple Developer Program($99/년) 유료 인증서 없이 CI/CD 파이프라인을 안정적으로 운영해야 하며, Expo 57 + React Native 0.86 환경에서 `ExpoModulesJSI`(Swift 6.2), `GoogleSignIn`(`AppCheckCore`), `expo-modules-autolinking` 호환성 확보가 필요했습니다.
+* **결정**:
+  * **GitHub Actions 러너 `macos-26` 고정**: `expo-modules-jsi/apple/Package.swift`의 `swift-tools-version: 6.2` 요구사항을 충족하기 위해 Xcode 26 / Swift 6.2+ 환경인 `macos-26`을 사용합니다.
+  * **선택적 Modular Headers만 허용**: 전역 `use_modular_headers!`는 React Native C++ Pod(`RCT-Folly`, `glog` 등)와 충돌 위험이 있으므로 금지하고, `ios/Podfile`의 `target 'mydiary'` 내부에 `pod 'GoogleUtilities', :modular_headers => true`와 `pod 'RecaptchaInterop', :modular_headers => true`만 명시합니다.
+  * **무료 미서명 `.ipa` 패키징 표준**: `ios/Podfile` `post_install`에서 `com.apple.product-type.bundle` 리소스 번들 타겟의 `CODE_SIGNING_ALLOWED`를 `'NO'`로 설정하고, `xcodebuild archive` (`CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`) 산출물을 `Payload/mydiary.app` 구조의 `-unsigned.ipa`로 패키징해 GitHub Releases 및 Workflow Artifact로 배포합니다.
+  * **`cwd` 종속 `react-native.config.js` 패키지 금지**: `ios/` 디렉터리 안에서 실행되는 CocoaPods 자동 링크(`expo-modules-autolinking`)가 실패하지 않도록 현재 작업 디렉터리(`.`) 기준 `node_modules`를 가정하는 패키지(`@bam.tech/react-native-make` 등)를 도입하지 않습니다.
+* **이유**: 유료 Apple 개발자 인증서나 수동 Mac 로컬 빌드 없이도 `main`/태그 푸시만으로 iOS 네이티브 빌드 검증 및 Sideloadly/AltStore/SideStore 설치용 `.ipa`를 무중단 자동 생성하고 회귀 오류를 영구 차단하기 위함입니다.

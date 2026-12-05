@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-06: iOS 무료 미서명 CI/CD 빌드 성공 확인 및 4대 해법 하네스 내재화 (by Antigravity)
+
+* **CI/CD 빌드 성공 확인**:
+  * GitHub Actions `iOS Unsigned IPA Build & Publish` Run #5 (`3e3bfbb`, `macos-26`)가 최종 `success`로 완료되어 `MyDiary-v2.7.0-unsigned.ipa` 자동 생성·배포 검증 완료.
+* **반영 내역 (하네스 내재화 4종)**:
+  * **[.agents/skills/mydiary-build-release/SKILL.md](../.agents/skills/mydiary-build-release/SKILL.md)**: `## 6. iOS 무료 미서명 CI/CD 검증 해법 및 불변 규칙` 신설(4대 해법 표, `ios/` 기준 로컬 사전 검증 명령 2종, Sideloadly/AltStore/SideStore 설치 안내) 및 5대 파일 버전 표·100% 한국어 커밋 예시 동기화.
+  * **[docs/release-playbook.md](../docs/release-playbook.md)**: `## 6. iOS CI/CD 검증 트러블슈팅 & 불변 규칙 (Expo 57 + RN 0.86)` 섹션 신설 및 한국어 커밋 가이드 동기화.
+  * **[docs/decisions.md](../docs/decisions.md)**: `ADR-005`로 `macos-26` 고정, 전역 `use_modular_headers!` 금지, 무료 미서명 `.ipa` 패키징 표준, `cwd` 종속 패키지 금지 원칙 공식 기록.
+  * **[scripts/audit-project.js](../scripts/audit-project.js)**: `[6/6] iOS CI/CD & Podfile 무결성 회귀 점검` 단계를 신설해 `npm run gate` 실행 시 `@bam.tech/react-native-make` 재유입, `GoogleUtilities`/`RecaptchaInterop` `:modular_headers => true`, 전역 `use_modular_headers!` 금지, 리소스 번들 `CODE_SIGNING_ALLOWED='NO'`, `macos-26` 러너 및 `CODE_SIGNING_ALLOWED=NO` 여부를 자동 검증.
+
+---
+
 ## 2026-12-05: iOS CI 러너 `macos-26` 전환(Swift 6.2 지원) 및 빌드 오류 요약 추가 (by Antigravity)
 
 * **원인 분석**:

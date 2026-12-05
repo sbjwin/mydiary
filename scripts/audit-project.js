@@ -49,7 +49,7 @@ let totalScore = 100;
 const findings = [];
 
 // 1. ESLint 정적 분석 검사
-console.log(`${colors.bold}[1/5] ESLint 문법 무결성 검사...${colors.reset}`);
+console.log(`${colors.bold}[1/6] ESLint 문법 무결성 검사...${colors.reset}`);
 try {
   execSync('npx eslint .', { cwd: PROJECT_ROOT, stdio: 'pipe' });
   console.log(`  ${colors.green}✔ ESLint 검사 통과 (0 errors, 0 warnings)${colors.reset}`);
@@ -70,7 +70,7 @@ try {
 }
 
 // 2. Jest 단위 테스트 검증
-console.log(`\n${colors.bold}[2/5] Jest 단위 테스트 검증...${colors.reset}`);
+console.log(`\n${colors.bold}[2/6] Jest 단위 테스트 검증...${colors.reset}`);
 try {
   const testOut = execSync('npx jest --passWithNoTests', { cwd: PROJECT_ROOT, stdio: 'pipe' }).toString();
   const suiteMatch = testOut.match(/Test Suites:\s+([0-9]+)\s+passed/);
@@ -85,7 +85,7 @@ try {
 }
 
 // 3. 파일 크기 및 거대 컴포넌트(God Screen) 모니터링
-console.log(`\n${colors.bold}[3/5] 파일 크기 및 컴포넌트 복잡도 분석...${colors.reset}`);
+console.log(`\n${colors.bold}[3/6] 파일 크기 및 컴포넌트 복잡도 분석...${colors.reset}`);
 const screenFiles = getAllFiles(SCREENS_DIR);
 let godScreenCount = 0;
 screenFiles.forEach((file) => {
@@ -106,7 +106,7 @@ if (godScreenCount === 0) {
 }
 
 // 4. 하드코딩 색상 및 디자인 토큰 위반 탐지
-console.log(`\n${colors.bold}[4/5] 디자인 토큰 준수 및 하드코딩 색상 점검...${colors.reset}`);
+console.log(`\n${colors.bold}[4/6] 디자인 토큰 준수 및 하드코딩 색상 점검...${colors.reset}`);
 let hardcodedColorCount = 0;
 screenFiles.forEach((file) => {
   const content = fs.readFileSync(file, 'utf8');
@@ -121,7 +121,7 @@ if (hardcodedColorCount > 300) {
 }
 
 // 5. 공통 모듈 및 중복 패턴 검사
-console.log(`\n${colors.bold}[5/5] 공통 모듈 및 중복 코드 검사...${colors.reset}`);
+console.log(`\n${colors.bold}[5/6] 공통 모듈 및 중복 코드 검사...${colors.reset}`);
 let duplicationIssues = 0;
 
 // (1) dateUtils 중복 정의 여부 점검
@@ -146,6 +146,57 @@ if (duplicationIssues === 0) {
   console.log(`  ${colors.green}✔ 핵심 공통 함수 중복 없음 (dateUtils/stringUtils 정상 통합)${colors.reset}`);
 } else {
   totalScore -= duplicationIssues * 5;
+}
+
+// 6. iOS CI/CD & Podfile 무결성 회귀 점검
+console.log(`\n${colors.bold}[6/6] iOS CI/CD & Podfile 무결성 회귀 점검...${colors.reset}`);
+const iosAuditIssues = [];
+const pkgPath = path.join(PROJECT_ROOT, 'package.json');
+const podfilePath = path.join(PROJECT_ROOT, 'ios', 'Podfile');
+const iosWorkflowPath = path.join(PROJECT_ROOT, '.github', 'workflows', 'ios-release.yml');
+
+if (fs.existsSync(pkgPath)) {
+  const pkgJson = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const allDeps = { ...(pkgJson.dependencies || {}), ...(pkgJson.devDependencies || {}) };
+  if (allDeps['@bam.tech/react-native-make']) {
+    iosAuditIssues.push('package.json에 cwd 종속 @bam.tech/react-native-make 포함 (iOS pod install ENOENT 유발)');
+  }
+}
+
+if (fs.existsSync(podfilePath)) {
+  const podfileText = fs.readFileSync(podfilePath, 'utf8');
+  if (!/pod\s+['"]GoogleUtilities['"]\s*,\s*:modular_headers\s*=>\s*true/.test(podfileText)) {
+    iosAuditIssues.push("ios/Podfile에 GoogleUtilities :modular_headers => true 누락");
+  }
+  if (!/pod\s+['"]RecaptchaInterop['"]\s*,\s*:modular_headers\s*=>\s*true/.test(podfileText)) {
+    iosAuditIssues.push("ios/Podfile에 RecaptchaInterop :modular_headers => true 누락");
+  }
+  if (/^\s*use_modular_headers!\s*$/m.test(podfileText)) {
+    iosAuditIssues.push('ios/Podfile에 전역 use_modular_headers! 사용 (RN C++ Pod 충돌 방지 위해 금지)');
+  }
+  if (!podfileText.includes('com.apple.product-type.bundle') || !podfileText.includes("CODE_SIGNING_ALLOWED")) {
+    iosAuditIssues.push("ios/Podfile post_install에 리소스 번들 CODE_SIGNING_ALLOWED='NO' 설정 누락");
+  }
+}
+
+if (fs.existsSync(iosWorkflowPath)) {
+  const iosWorkflowText = fs.readFileSync(iosWorkflowPath, 'utf8');
+  if (!/runs-on:\s*macos-26\b/.test(iosWorkflowText)) {
+    iosAuditIssues.push('.github/workflows/ios-release.yml 러너가 macos-26(Swift 6.2+)이 아님');
+  }
+  if (!iosWorkflowText.includes('CODE_SIGNING_ALLOWED=NO')) {
+    iosAuditIssues.push('.github/workflows/ios-release.yml에 CODE_SIGNING_ALLOWED=NO 설정 누락');
+  }
+}
+
+if (iosAuditIssues.length === 0) {
+  console.log(`  ${colors.green}✔ iOS CI/CD 및 Podfile 무결성 양호 (macos-26 / 선택적 modular_headers / 리소스 번들 서명 차단 확인)${colors.reset}`);
+} else {
+  totalScore -= Math.min(15, iosAuditIssues.length * 5);
+  iosAuditIssues.forEach((issue) => {
+    findings.push(issue);
+    console.log(`  ${colors.red}✖ ${issue}${colors.reset}`);
+  });
 }
 
 // 종합 결과 출력

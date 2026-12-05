@@ -1,7 +1,7 @@
 # 🚀 MyDiary 모바일 공식 릴리즈 플레이북 (Release Playbook)
 
 > **문서 목적**: MyDiary 스마트폰 앱의 시맨틱 버저닝, 버전 동기화 5개 파일, GitHub Actions CI/CD 기반 자동 릴리즈 파이프라인 표준을 규정합니다.  
-> **최종 갱신일**: 2026-12-05  
+> **최종 갱신일**: 2026-12-06  
 > **총괄 관리자**: 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)
 
 ---
@@ -34,13 +34,11 @@
 
 ## 4. GitHub Actions CI/CD 기반 자동 배포 워크플로우
 
-1. **품질 검증 통과**: `npm run gate` (린트 오류 0건, 테스트 27개 통과, 9대 감사 통과 확인)
+1. **품질 검증 통과**: `npm run gate` (린트 오류 0건, Jest 41개 테스트 통과, 프로젝트 감사 100점 확인)
 2. **5개 파일 버전 동기화**: 위 2번 항목 동기화
-3. **한국어 커밋 및 푸시**:
+3. **한국어 커밋 및 푸시 (100% 한국어, 영문 prefix 금지)**:
    ```bash
-   cmd /c git add .
-   cmd /c git commit -m "chore: vX.Y.Z 릴리즈 마일스톤 동기화"
-   cmd /c git push origin main
+   cmd /c node scripts/git-achievement.js direct "vX.Y.Z 공식 마이너 릴리즈 마일스톤 버전 동기화"
    ```
 4. **Git 태그 생성 및 푸시 (자동 릴리즈 트리거)**:
    ```bash
@@ -66,3 +64,22 @@
 * **선택 환경 변수 & 향후 정식 서명 전환**:
   * iOS Google Sign-In 사용 시 Repository Secret에 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`를 추가할 수 있습니다.
   * 추후 Apple Developer Program 가입 후 정식 App Store / TestFlight 배포가 필요해지면 `xcodebuild -exportArchive` 및 App Store Connect API Key 단계를 추가해 전환할 수 있습니다.
+
+---
+
+## 6. iOS CI/CD 검증 트러블슈팅 & 불변 규칙 (Expo 57 + RN 0.86)
+
+실제 GitHub Actions `macos-26` 빌드를 통해 검증 완료된 4대 핵심 해법입니다 (`scripts/audit-project.js` `[6/6]`에서 자동 회귀 감시):
+
+| 증상 / 실패 지점 | 근본 원인 | 검증된 불변 해법 |
+|---|---|---|
+| `pod install` 중 `expo-modules-autolinking` `ENOENT` | `@bam.tech/react-native-make/react-native.config.js`가 `cwd` 기준(`.`)으로 `node_modules`를 조회하여 `ios/` 내부 실행 시 실패 | 해당 미사용 패키지 완전 제거 및 `cwd` 종속 `react-native.config.js` 패키지 도입 금지 |
+| `AppCheckCore` Swift Pod 정적 라이브러리 통합 실패 | `GoogleUtilities`, `RecaptchaInterop`에 모듈 맵 미생성 (단, 전역 `use_modular_headers!`는 RN C++ Pod 충돌 유발) | `ios/Podfile` `target 'mydiary'` 내 `pod 'GoogleUtilities', :modular_headers => true` 및 `pod 'RecaptchaInterop', :modular_headers => true` 선택 지정 |
+| `Build ExpoModulesJSI xcframework` `exit code 65` | `expo-modules-jsi/apple/Package.swift`가 `swift-tools-version: 6.2` 요구 (`macos-15` Xcode 16 미지원) | `.github/workflows/ios-release.yml` 러너 **`macos-26`**(Xcode 26 / Swift 6.2+) 유지 및 실패 시 `error:` 요약 출력 |
+| 리소스 번들 서명 충돌 & Node 경로 누락 | Xcode 14~26에서 `*.bundle` 타겟 서명 요구 및 Xcode 스크립트 페이즈의 Node 바이너리 탐색 실패 | `ios/Podfile` `post_install`의 `com.apple.product-type.bundle` `CODE_SIGNING_ALLOWED='NO'` + `ios/.xcode.env.local` `NODE_BINARY` + `xcodebuild archive` `CODE_SIGNING_ALLOWED=NO` 유지 |
+
+* **로컬 사전 검증 명령어 (`ios/` 기준)**:
+  ```bash
+  cmd /c "cd /d d:\development\mydiary\ios & npx expo-modules-autolinking react-native-config --json --platform ios"
+  cmd /c "cd /d d:\development\mydiary\ios & npx expo-modules-autolinking resolve --json --platform apple"
+  ```
