@@ -7,26 +7,49 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import { Calendar } from 'react-native-calendars';
+import { Calendar, type DateData } from 'react-native-calendars';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
 import { getTodayFormatted } from '../../utils/dateUtils';
 import ActionMenuItem from '../ActionMenuItem';
+import type { ClassRecord, Student } from '../../types/models';
+import type { AppTheme } from '../../types/theme';
+
+export type RecordPrintType = 'student' | 'records';
+
+type PeriodFilter = 'all' | 'current_month' | '1m' | '3m' | 'custom';
+
+const PERIOD_FILTER_CHIPS: ReadonlyArray<{ id: PeriodFilter; label: string }> = [
+  { id: 'all', label: '전체 기간' },
+  { id: 'current_month', label: '이번 달' },
+  { id: '1m', label: '최근 1개월' },
+  { id: '3m', label: '최근 3개월' },
+  { id: 'custom', label: '직접 설정' },
+];
+
+export interface RecordPrintModalProps {
+  visible: boolean;
+  onClose: () => void;
+  printType?: RecordPrintType;
+  student?: Partial<Student> | null;
+  records?: ClassRecord[];
+  onPrintStudent?: (student?: Partial<Student> | null) => void;
+  onShareStudent?: (student?: Partial<Student> | null) => void;
+  onPrintRecords?: (
+    student: Partial<Student> | null | undefined,
+    filteredRecords: ClassRecord[],
+    periodTitle: string
+  ) => void;
+  onShareRecords?: (
+    student: Partial<Student> | null | undefined,
+    filteredRecords: ClassRecord[],
+    periodTitle: string
+  ) => void;
+}
 
 /**
  * 학생 카드 및 수업 일지 기간별 출력(프린터 인쇄 / PDF 공유) 공통 모달 컴포넌트
- * @param {object} props - 모달 속성
- * @param {boolean} props.visible - 모달 표시 여부
- * @param {() => void} props.onClose - 닫기 콜백
- * @param {'student'|'records'} [props.printType='records'] - 출력 유형 ('student': 학생 카드, 'records': 수업 일지)
- * @param {object|null} [props.student] - 대상 학생 객체
- * @param {Array<object>} [props.records=[]] - 대상 학생의 전체 수업 일지 배열
- * @param {(student: object) => void} [props.onPrintStudent] - 학생 카드 인쇄 콜백
- * @param {(student: object) => void} [props.onShareStudent] - 학생 카드 PDF 공유 콜백
- * @param {(student: object, filteredRecords: Array<object>, periodTitle: string) => void} [props.onPrintRecords] - 수업 일지 인쇄 콜백
- * @param {(student: object, filteredRecords: Array<object>, periodTitle: string) => void} [props.onShareRecords] - 수업 일지 PDF 공유 콜백
- * @returns {React.JSX.Element} 출력 선택 모달 요소
  */
 export default function RecordPrintModal({
   visible,
@@ -38,12 +61,12 @@ export default function RecordPrintModal({
   onShareStudent,
   onPrintRecords,
   onShareRecords,
-}) {
+}: RecordPrintModalProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const [periodFilter, setPeriodFilter] = useState('all');
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('all');
   const [customStartDate, setCustomStartDate] = useState(() => {
     const d = new Date();
     d.setMonth(d.getMonth() - 1);
@@ -53,7 +76,7 @@ export default function RecordPrintModal({
     return `${year}-${month}-${day}`;
   });
   const [customEndDate, setCustomEndDate] = useState(() => getTodayFormatted());
-  const [activeDatePicker, setActiveDatePicker] = useState(null); // 'start' | 'end' | null
+  const [activeDatePicker, setActiveDatePicker] = useState<'start' | 'end' | null>(null);
 
   useEffect(() => {
     if (visible) {
@@ -182,13 +205,7 @@ export default function RecordPrintModal({
               <>
                 <Text style={styles.filterSectionLabel}>출력 기간 선택</Text>
                 <View style={styles.filterChipGroup}>
-                  {[
-                    { id: 'all', label: '전체 기간' },
-                    { id: 'current_month', label: '이번 달' },
-                    { id: '1m', label: '최근 1개월' },
-                    { id: '3m', label: '최근 3개월' },
-                    { id: 'custom', label: '직접 설정' },
-                  ].map((chip) => {
+                  {PERIOD_FILTER_CHIPS.map((chip) => {
                     const isActive = periodFilter === chip.id;
                     return (
                       <TouchableOpacity
@@ -245,7 +262,7 @@ export default function RecordPrintModal({
                         <Calendar
                           key={theme.isDark ? 'dark' : 'light'}
                           current={activeDatePicker === 'start' ? customStartDate : customEndDate}
-                          onDayPress={(day) => {
+                          onDayPress={(day: DateData) => {
                             if (activeDatePicker === 'start') {
                               setCustomStartDate(day.dateString);
                               if (day.dateString > customEndDate) {
@@ -314,7 +331,7 @@ export default function RecordPrintModal({
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: theme.colors.modalBackdrop,

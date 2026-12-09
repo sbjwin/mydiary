@@ -11,6 +11,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
 import ActionMenuItem from '../ActionMenuItem';
+import type { AppTheme } from '../../types/theme';
+
+export interface WeekTitleInfo {
+  title: string;
+  range: string;
+}
+
+export interface WeeklyExportModalProps {
+  visible: boolean;
+  onClose: () => void;
+  weekTitleInfo?: WeekTitleInfo;
+  onPrint?: () => void;
+  onSharePdf?: () => void;
+  onShareDocx?: () => void;
+  onShareHwpx?: () => void;
+}
 
 /**
  * 주간 업무 보고서 출력 및 내보내기(인쇄, PDF, Word, HWPX) 선택 모달
@@ -23,7 +39,7 @@ export default function WeeklyExportModal({
   onSharePdf,
   onShareDocx,
   onShareHwpx,
-}) {
+}: WeeklyExportModalProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
   const insets = useSafeAreaInsets();
@@ -117,7 +133,7 @@ export default function WeeklyExportModal({
   );
 }
 
-const createStyles = (theme, bottomInset) => StyleSheet.create({
+const createStyles = (theme: AppTheme, bottomInset: number) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: theme.colors.modalBackdrop,

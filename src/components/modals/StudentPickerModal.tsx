@@ -17,17 +17,20 @@ import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
 import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 import Separator from '../Separator';
+import type { Student } from '../../types/models';
+import type { AppTheme } from '../../types/theme';
+
+export interface StudentPickerModalProps {
+  visible: boolean;
+  students?: Student[];
+  onSelect?: (student: Student) => void;
+  onClose?: () => void;
+  title?: string;
+  onNavigateAddStudent?: () => void;
+}
 
 /**
  * 이름·학교·전화번호 통합 검색을 지원하는 공용 학생 선택 바텀시트 모달
- * @param {object} props - 모달 속성
- * @param {boolean} props.visible - 모달 표시 여부
- * @param {Array<object>} [props.students=[]] - 선택 가능한 학생 배열
- * @param {(student: object) => void} props.onSelect - 학생 선택 콜백
- * @param {() => void} props.onClose - 닫기 콜백
- * @param {string} [props.title='학생 선택'] - 모달 제목
- * @param {() => void} [props.onNavigateAddStudent] - 학생 없을 때 주소록 이동 콜백
- * @returns {React.JSX.Element} 학생 선택 모달 요소
  */
 export default function StudentPickerModal({
   visible,
@@ -36,7 +39,7 @@ export default function StudentPickerModal({
   onClose,
   title = '학생 선택',
   onNavigateAddStudent,
-}) {
+}: StudentPickerModalProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -66,8 +69,8 @@ export default function StudentPickerModal({
       const phone = (s.phone_number || '').toLowerCase();
       const mobileDigits = mobile.replace(/-/g, '');
       const phoneDigits = phone.replace(/-/g, '');
-      const mobileMatch = mobile.includes(q) || (numericQ && mobileDigits.includes(numericQ));
-      const phoneMatch = phone.includes(q) || (numericQ && phoneDigits.includes(numericQ));
+      const mobileMatch = mobile.includes(q) || (Boolean(numericQ) && mobileDigits.includes(numericQ));
+      const phoneMatch = phone.includes(q) || (Boolean(numericQ) && phoneDigits.includes(numericQ));
       return nameMatch || schoolMatch || mobileMatch || phoneMatch;
     });
   }, [students, searchQuery]);
@@ -223,7 +226,7 @@ export default function StudentPickerModal({
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: theme.colors.modalBackdrop,
@@ -235,7 +238,11 @@ const createStyles = (theme) => StyleSheet.create({
     paddingHorizontal: 14,
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
   },
   content: {
     backgroundColor: theme.colors.cardBg,

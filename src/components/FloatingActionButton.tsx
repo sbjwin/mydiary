@@ -1,9 +1,31 @@
-import React from 'react';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import React, { type ComponentProps } from 'react';
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
 import { triggerLightImpact } from '../utils/haptics';
+
+type FeatherIconName = ComponentProps<typeof Feather>['name'];
+
+export interface FloatingActionButtonProps {
+  onPress?: () => void;
+  icon?: FeatherIconName | null;
+  iconSize?: number;
+  iconColor?: string;
+  backgroundColor?: string;
+  label?: string;
+  labelStyle?: StyleProp<TextStyle>;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  accessibilityLabel?: string;
+}
 
 /**
  * 화면 우하단에서 주요 생성/추가 작업을 트리거하는 공통 플로팅 액션 버튼(FAB)
@@ -21,7 +43,7 @@ export default function FloatingActionButton({
   style,
   testID,
   accessibilityLabel,
-}) {
+}: FloatingActionButtonProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
 

@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-09: TypeScript 단계적 전환 PR 3 (`feat/ts-phase3-components`) 완료 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **Phase 3 (공용 7개 + 모달 7개 컴포넌트 `git mv` 전환 및 엄격 타입 적용)**:
+    * 공용 컴포넌트 (7개): [ActionMenuItem.tsx](../src/components/ActionMenuItem.tsx), [ConfirmModal.tsx](../src/components/ConfirmModal.tsx), [FloatingActionButton.tsx](../src/components/FloatingActionButton.tsx), [SegmentedControl.tsx](../src/components/SegmentedControl.tsx), [Separator.tsx](../src/components/Separator.tsx), [StatusBadge.tsx](../src/components/StatusBadge.tsx), [ToastProvider.tsx](../src/components/ToastProvider.tsx)
+    * 모달 컴포넌트 (7개): [CallManageModal.tsx](../src/components/modals/CallManageModal.tsx), [RecordPrintModal.tsx](../src/components/modals/RecordPrintModal.tsx), [ScheduleEditModal.tsx](../src/components/modals/ScheduleEditModal.tsx), [StudentPickerModal.tsx](../src/components/modals/StudentPickerModal.tsx), [StudentStatusModal.tsx](../src/components/modals/StudentStatusModal.tsx), [TimePickerModal.tsx](../src/components/modals/TimePickerModal.tsx), [WeeklyExportModal.tsx](../src/components/modals/WeeklyExportModal.tsx)
+* **검증 결과**:
+  * `npm run ts:check -- pr3 --strict-files`: 통과 (중복 0건, 금지 문법 0건, `tsc --noEmit` 0 errors)
+  * `npm run ts:status`: PR 3 완료 (`26 / 42 파일`, 61.9%)
+  * `npm run gate`: 통과 (`typecheck` 0 errors + ESLint 0건 + Jest 8스위트/43테스트 통과 + 감사 100점, 14개 `.tsx` 컴포넌트 인식)
+* **미해결 과제 (Still open / Next)**:
+  * PR 3 머지 후 다음 세션에서 **PR 4 (`feat/ts-phase4a-screens`)** 진행 (소·중형 6개 화면 + `App.tsx`).
+
+---
+
 ## 2026-12-09: TypeScript 단계적 전환 PR 2 (`feat/ts-phase2-core`) 완료 (by Antigravity)
 
 * **반영 내역 (What landed)**:

@@ -1,20 +1,37 @@
-import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useMemo, type ComponentProps } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
 import { triggerSelection } from '../utils/haptics';
+import type { AppTheme } from '../types/theme';
+
+type FeatherIconName = ComponentProps<typeof Feather>['name'];
+type MaterialIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+export interface SegmentedOption<T extends string = string> {
+  value: T;
+  label: string;
+  icon?: FeatherIconName | MaterialIconName | string;
+  iconFamily?: 'feather' | 'material';
+}
+
+export interface SegmentedControlProps<T extends string = string> {
+  options?: readonly SegmentedOption<T>[];
+  value: T;
+  onChange?: (val: T) => void;
+  style?: StyleProp<ViewStyle>;
+}
 
 /**
  * 앱 전반에서 일관된 알약형 세그먼트 탭 전환 UI를 제공하는 공용 컴포넌트
- * @param {object} props - 컴포넌트 속성
- * @param {Array<{ value: string, label: string, icon?: string, iconFamily?: 'feather'|'material' }>} props.options - 탭 목록
- * @param {string} props.value - 현재 선택된 값
- * @param {(val: string) => void} props.onChange - 선택 변경 콜백
- * @param {object} [props.style] - 컨테이너 추가 스타일
- * @returns {React.JSX.Element} 세그먼트 컨트롤 요소
  */
-export default function SegmentedControl({ options = [], value, onChange, style }) {
+export default function SegmentedControl<T extends string = string>({
+  options = [],
+  value,
+  onChange,
+  style,
+}: SegmentedControlProps<T>) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -24,7 +41,6 @@ export default function SegmentedControl({ options = [], value, onChange, style 
       {options.map((option) => {
         const isSelected = option.value === value;
         const iconColor = isSelected ? theme.colors.primary : theme.colors.textSecondary;
-        const IconComp = option.iconFamily === 'material' ? MaterialCommunityIcons : Feather;
 
         return (
           <TouchableOpacity
@@ -41,14 +57,22 @@ export default function SegmentedControl({ options = [], value, onChange, style 
             accessibilityState={{ selected: isSelected }}
             accessibilityLabel={option.label}
           >
-            {!!option.icon && (
-              <IconComp
-                name={option.icon}
-                size={15}
-                color={iconColor}
-                style={styles.tabIcon}
-              />
-            )}
+            {!!option.icon &&
+              (option.iconFamily === 'material' ? (
+                <MaterialCommunityIcons
+                  name={option.icon as MaterialIconName}
+                  size={15}
+                  color={iconColor}
+                  style={styles.tabIcon}
+                />
+              ) : (
+                <Feather
+                  name={option.icon as FeatherIconName}
+                  size={15}
+                  color={iconColor}
+                  style={styles.tabIcon}
+                />
+              ))}
             <Text
               style={[styles.tabText, isSelected && styles.tabTextActive]}
               numberOfLines={1}
@@ -62,7 +86,7 @@ export default function SegmentedControl({ options = [], value, onChange, style 
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     backgroundColor: theme.colors.surfaceVariant,

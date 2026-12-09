@@ -17,13 +17,39 @@ import { theme as defaultTheme } from '../../theme';
 import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 import TimePickerModal from './TimePickerModal';
 import StudentPickerModal from './StudentPickerModal';
+import type { ClassRecord, ScheduleItem, Student } from '../../types/models';
+import type { AppTheme } from '../../types/theme';
 
-const DEFAULT_DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
+const DEFAULT_DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'] as const;
+
+export interface ScheduleEditModalProps {
+  visible: boolean;
+  onClose: () => void;
+  selectedItem?: ScheduleItem | null;
+  dayLabels?: readonly string[];
+  students?: Student[];
+  formStudentName?: string;
+  formDayOfWeek?: number;
+  formStartTime?: string;
+  formSubject?: string;
+  formAddress?: string;
+  formPhoneInfo?: string;
+  formStatusNote?: string;
+  onChangeSubject?: (text: string) => void;
+  onChangeAddress?: (text: string) => void;
+  onChangePhoneInfo?: (text: string) => void;
+  onChangeStatusNote?: (text: string) => void;
+  onChangeStartTime?: (time: string) => void;
+  onSelectDay?: (dayOfWeek: number) => void;
+  onSelectStudent?: (student: Student) => void;
+  onSave?: () => void;
+  onDelete?: () => void;
+  matchedRecord?: ClassRecord | null;
+  onGoToClassRecord?: () => void;
+}
 
 /**
  * 주간 수업 일정 추가·편집, 학생 검색 선택, 시작 시간 선택 통합 모달 컴포넌트
- * @param {object} props - 모달 속성
- * @returns {React.JSX.Element} 주간 수업 일정 편집 모달 요소
  */
 export default function ScheduleEditModal({
   visible,
@@ -49,7 +75,7 @@ export default function ScheduleEditModal({
   onDelete,
   matchedRecord = null,
   onGoToClassRecord,
-}) {
+}: ScheduleEditModalProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -57,8 +83,8 @@ export default function ScheduleEditModal({
   const [studentPickerVisible, setStudentPickerVisible] = useState(false);
   const [timePickerVisible, setTimePickerVisible] = useState(false);
 
-  const editModalScrollRef = useRef(null);
-  const focusedModalFieldRef = useRef(null);
+  const editModalScrollRef = useRef<ScrollView | null>(null);
+  const focusedModalFieldRef = useRef<'bottom' | null>(null);
 
   useEffect(() => {
     if (!visible) {
@@ -345,7 +371,7 @@ export default function ScheduleEditModal({
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: theme.colors.modalBackdrop,

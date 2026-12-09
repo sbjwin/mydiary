@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, type ComponentProps } from 'react';
 import {
   Modal,
   View,
@@ -11,25 +11,28 @@ import {
   KeyboardAvoidingView,
   Keyboard,
 } from 'react-native';
-import { Calendar } from 'react-native-calendars';
+import { Calendar, type DateData } from 'react-native-calendars';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
 import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
+export type StudentStatusModalType = 'pause' | 'resume';
+
+export interface StudentStatusModalProps {
+  visible: boolean;
+  type?: StudentStatusModalType;
+  studentName?: string;
+  date?: string;
+  onDateChange: (dateStr: string) => void;
+  reason?: string;
+  onReasonChange: (text: string) => void;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
 /**
  * 학생 수강 상태(휴회 / 재수강 복귀)를 전환하는 공통 모달 컴포넌트
- * @param {object} props - 모달 컴포넌트 속성
- * @param {boolean} props.visible - 모달 표시 여부
- * @param {'pause'|'resume'} [props.type='pause'] - 상태 전환 유형 ('pause': 휴회, 'resume': 재수강 복귀)
- * @param {string} [props.studentName=''] - 대상 학생 이름
- * @param {string} [props.date=''] - 선택된 기준 날짜 (YYYY-MM-DD 포맷)
- * @param {(dateStr: string) => void} props.onDateChange - 날짜 변경 콜백 함수
- * @param {string} [props.reason=''] - 휴회 또는 재등록 사유 입력값
- * @param {(text: string) => void} props.onReasonChange - 사유 변경 콜백 함수
- * @param {() => void} props.onConfirm - 상태 변경 확정 콜백 함수
- * @param {() => void} props.onClose - 모달 닫기 콜백 함수
- * @returns {React.JSX.Element} 학생 상태 전환 모달 요소
  */
 export default function StudentStatusModal({
   visible,
@@ -41,7 +44,7 @@ export default function StudentStatusModal({
   onReasonChange,
   onConfirm,
   onClose,
-}) {
+}: StudentStatusModalProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
 
@@ -60,7 +63,7 @@ export default function StudentStatusModal({
   const { isKeyboardVisible } = useKeyboardHeight({ onShow: handleKeyboardShow });
 
   const isPause = type === 'pause';
-  const iconName = isPause ? 'pause-circle' : 'play-circle';
+  const iconName: ComponentProps<typeof Feather>['name'] = isPause ? 'pause-circle' : 'play-circle';
   const iconColor = isPause ? theme.colors.warning : theme.colors.success;
   const title = isPause ? '학생 휴회 처리' : '재수강(복귀) 시작';
   const subtitle = isPause
@@ -151,7 +154,7 @@ export default function StudentStatusModal({
                     key={theme.isDark ? 'dark' : 'light'}
                     current={date || undefined}
                     markedDates={date ? { [date]: { selected: true } } : undefined}
-                    onDayPress={(day) => {
+                    onDayPress={(day: DateData) => {
                       onDateChange(day.dateString);
                       setShowDatePicker(false);
                     }}
