@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, type ComponentProps } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   Linking,
   Image,
   Modal,
+  type ImageSourcePropType,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,10 +17,31 @@ import { useTheme } from '../context/ThemeContext';
 import SegmentedControl from '../components/SegmentedControl';
 import useResponsiveLayout from '../hooks/useResponsiveLayout';
 import { triggerSelection } from '../utils/haptics';
+import type { AppTheme } from '../types/theme';
 
 import packageJson from '../../package.json';
 
-const GUIDE_IMAGES = {
+type HelpTab = 'guide' | 'about' | 'faq';
+type GuideId = 'home' | 'weekly' | 'calendar' | 'students' | 'print' | 'settings';
+type FeatherIconName = ComponentProps<typeof Feather>['name'];
+
+interface GuideStep {
+  num: string;
+  label: string;
+  detail: string;
+}
+
+interface GuideItem {
+  id: GuideId;
+  shortLabel: string;
+  icon: FeatherIconName;
+  title: string;
+  desc: string;
+  steps: GuideStep[];
+  tips: string[];
+}
+
+const GUIDE_IMAGES: Record<GuideId, ImageSourcePropType> = {
   home: require('../../assets/guide/guide-1-home.png'),
   weekly: require('../../assets/guide/guide-2-weekly.png'),
   calendar: require('../../assets/guide/guide-3-calendar.png'),
@@ -33,14 +56,14 @@ export default function HelpScreen() {
   const { isTablet, contentMaxWidth, height: windowHeight } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme, isTablet, windowHeight), [theme, isTablet, windowHeight]);
 
-  const [activeTab, setActiveTab] = useState('guide'); // 'guide' | 'about' | 'faq'
-  const [selectedGuide, setSelectedGuide] = useState(null);
-  const [activeJumpId, setActiveJumpId] = useState('home');
+  const [activeTab, setActiveTab] = useState<HelpTab>('guide'); // 'guide' | 'about' | 'faq'
+  const [selectedGuide, setSelectedGuide] = useState<GuideItem | null>(null);
+  const [activeJumpId, setActiveJumpId] = useState<GuideId>('home');
 
-  const scrollViewRef = useRef(null);
-  const sectionYRef = useRef({});
+  const scrollViewRef = useRef<ScrollView | null>(null);
+  const sectionYRef = useRef<Partial<Record<GuideId, number>>>({});
 
-  const appGuides = [
+  const appGuides: GuideItem[] = [
     {
       id: 'home',
       shortLabel: '1. 홈',
@@ -200,7 +223,7 @@ export default function HelpScreen() {
     },
   ];
 
-  const handleJumpToSection = (guideId) => {
+  const handleJumpToSection = (guideId: GuideId): void => {
     triggerSelection();
     setActiveJumpId(guideId);
     const targetY = sectionYRef.current[guideId];
@@ -209,7 +232,7 @@ export default function HelpScreen() {
     }
   };
 
-  const handleOpenPreview = (guide) => {
+  const handleOpenPreview = (guide: GuideItem): void => {
     triggerSelection();
     setSelectedGuide(guide);
   };
@@ -217,7 +240,7 @@ export default function HelpScreen() {
   const scrollContentStyle = useMemo(
     () => [
       styles.scrollContent,
-      contentMaxWidth ? { maxWidth: contentMaxWidth, alignSelf: 'center', width: '100%' } : null,
+      contentMaxWidth ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as const } : null,
     ],
     [styles.scrollContent, contentMaxWidth]
   );
@@ -284,7 +307,7 @@ export default function HelpScreen() {
               <View
                 key={guide.id}
                 style={styles.card}
-                onLayout={(event) => {
+                onLayout={(event: LayoutChangeEvent) => {
                   sectionYRef.current[guide.id] = event.nativeEvent.layout.y;
                 }}
               >
@@ -509,7 +532,7 @@ export default function HelpScreen() {
   );
 }
 
-const createStyles = (theme, isTablet, windowHeight) => StyleSheet.create({
+const createStyles = (theme: AppTheme, isTablet: boolean, windowHeight: number) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,

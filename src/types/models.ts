@@ -48,9 +48,9 @@ export interface ClassRecord {
   id: string;
   student_id: string;
   class_date: string;
-  class_time?: string;
-  course?: string;
-  content?: string;
+  class_time?: string | null;
+  course?: string | null;
+  content?: string | null;
   evaluation?: string;
   homework?: string;
   memo?: string;
@@ -116,8 +116,8 @@ export interface DailyScheduleEntry {
   record: ClassRecordWithStudent | null;
   studentId?: string | null;
   studentName: string;
-  classTime?: string;
-  course?: string;
+  classTime?: string | null;
+  course?: string | null;
   status: DailyScheduleStatus;
   statusNote?: string;
   paymentType?: string;

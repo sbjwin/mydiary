@@ -1,3 +1,5 @@
+import type { NavigationProp } from '@react-navigation/native';
+
 export type MainTabParamList = {
   Home: undefined;
   WeeklyPlan: undefined;
@@ -29,3 +31,5 @@ export type RootStackParamList = {
   ClassRecord: ClassRecordParams;
   Help: undefined;
 };
+
+export type AppNavigationProp = NavigationProp<RootStackParamList & MainTabParamList>;

@@ -8,9 +8,10 @@ import {
   ActivityIndicator,
   Animated,
   PanResponder,
+  type ListRenderItemInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Calendar, LocaleConfig } from 'react-native-calendars';
+import { Calendar, LocaleConfig, type DateData } from 'react-native-calendars';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Database } from '../database/Database';
@@ -20,6 +21,21 @@ import { triggerSelection } from '../utils/haptics';
 import FloatingActionButton from '../components/FloatingActionButton';
 import StatusBadge from '../components/StatusBadge';
 import StudentPickerModal from '../components/modals/StudentPickerModal';
+import type { ClassRecord, DailyScheduleEntry, Student } from '../types/models';
+import type { AppNavigationProp } from '../types/navigation';
+import type { AppTheme } from '../types/theme';
+
+interface CalendarMarking {
+  selected?: boolean;
+  classCount?: number;
+}
+
+interface CustomDayProps {
+  date?: DateData;
+  state?: string;
+  marking?: CalendarMarking;
+  onPress?: (date: DateData) => void;
+}
 
 // 달력 한글 설정
 LocaleConfig.locales.ko = {
@@ -31,16 +47,17 @@ LocaleConfig.locales.ko = {
 };
 LocaleConfig.defaultLocale = 'ko';
 
-const CustomDay = React.memo(({ date, state, marking, onPress }) => {
+const CustomDay = React.memo(({ date, state, marking, onPress }: CustomDayProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  if (!date) return null;
   const isSelected = marking?.selected;
   const classCount = marking?.classCount || 0;
   const isToday = state === 'today';
 
   return (
     <TouchableOpacity
-      onPress={() => onPress(date)}
+      onPress={() => onPress?.(date)}
       style={[
         styles.dayContainer,
         isSelected && styles.selectedDay
@@ -67,20 +84,19 @@ const CustomDay = React.memo(({ date, state, marking, onPress }) => {
 
 /**
  * 월간/주간 달력 기반으로 일별 수업 일지를 조회하고 관리하는 화면 컴포넌트
- * @returns {React.JSX.Element} 달력 일지 화면 요소
  */
 export default function CalendarScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const navigation = useNavigation();
+  const navigation = useNavigation<AppNavigationProp>();
   const isFocused = useIsFocused();
 
   const [selectedDate, setSelectedDate] = useState(getTodayFormatted());
-  const [records, setRecords] = useState([]);
-  const [students, setStudents] = useState([]);
+  const [records, setRecords] = useState<DailyScheduleEntry[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [studentSelectVisible, setStudentSelectVisible] = useState(false);
-  const [markedDates, setMarkedDates] = useState({});
+  const [markedDates, setMarkedDates] = useState<Record<string, CalendarMarking>>({});
 
   // 달력 접기/펼치기 상태 및 애니메이션 관리를 위한 상태 및 ref
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -149,7 +165,7 @@ export default function CalendarScreen() {
       );
       setStudents(sortedStuds);
 
-      const dateGroups = {};
+      const dateGroups: Record<string, ClassRecord[]> = {};
       allRecs.forEach((rec) => {
         if (!dateGroups[rec.class_date]) {
           dateGroups[rec.class_date] = [];
@@ -157,7 +173,7 @@ export default function CalendarScreen() {
         dateGroups[rec.class_date].push(rec);
       });
 
-      const newMarkedDates = {};
+      const newMarkedDates: Record<string, CalendarMarking> = {};
 
       Object.keys(dateGroups).forEach(date => {
         const recordsForDate = dateGroups[date];
@@ -189,7 +205,7 @@ export default function CalendarScreen() {
     }
   }, [isFocused, loadData]);
 
-  const handleDayPress = (day) => {
+  const handleDayPress = (day: DateData) => {
     setSelectedDate(day.dateString);
   };
 
@@ -197,7 +213,7 @@ export default function CalendarScreen() {
     setStudentSelectVisible(true);
   };
 
-  const handleSelectStudentForRecord = (student) => {
+  const handleSelectStudentForRecord = (student: Student | string) => {
     const targetId = typeof student === 'object' ? student.id : student;
     setStudentSelectVisible(false);
     navigation.navigate('ClassRecord', {
@@ -207,7 +223,7 @@ export default function CalendarScreen() {
   };
 
   // 수업 아이템 렌더링 (작성 완료 일지 vs 주간시간표 예정 수업)
-  const renderRecordItem = ({ item, index }) => {
+  const renderRecordItem = ({ item, index }: ListRenderItemInfo<DailyScheduleEntry>) => {
     const isPlannedOnly = item.status === 'planned';
 
     // 달력의 점 색상과 동일한 규칙으로 카드 왼쪽 띠(Border) 색상 결정
@@ -255,10 +271,10 @@ export default function CalendarScreen() {
           style={[styles.agendaCard, styles.plannedAgendaCard]}
           onPress={() =>
             navigation.navigate('ClassRecord', {
-              studentId: item.studentId,
+              studentId: item.studentId || undefined,
               initialDate: selectedDate,
-              initialTime: item.classTime,
-              initialCourse: item.course,
+              initialTime: item.classTime || undefined,
+              initialCourse: item.course || undefined,
             })
           }
         >
@@ -300,14 +316,14 @@ export default function CalendarScreen() {
     }
 
     // 2) 실제 수업 일지가 작성 완료된 항목인 경우
-    const recordObj = item.record || item;
+    const rec = item.record;
     return (
       <TouchableOpacity
         style={[styles.agendaCard, { borderLeftColor: cardColor }]}
         onPress={() =>
           navigation.navigate('ClassRecord', {
-            studentId: item.studentId || recordObj.student_id,
-            recordId: recordObj.id,
+            studentId: item.studentId || rec?.student_id || undefined,
+            recordId: rec?.id || item.id,
           })
         }
       >
@@ -323,7 +339,7 @@ export default function CalendarScreen() {
               <StatusBadge status="done" size="sm" />
             </View>
             <View style={styles.subjectRow}>
-              <Text style={styles.subjectText}>{item.course || recordObj.course || '과목 미입력'}</Text>
+              <Text style={styles.subjectText}>{item.course || rec?.course || '과목 미입력'}</Text>
             </View>
           </View>
 
@@ -337,7 +353,7 @@ export default function CalendarScreen() {
         {/* 작성된 실제 진도 및 내용 미리보기 */}
         <View style={styles.previewContainer}>
           <Text style={styles.recordContentText} numberOfLines={2}>
-            {recordObj.content || '기록된 수업 내용이 없습니다.'}
+            {rec?.content || '기록된 수업 내용이 없습니다.'}
           </Text>
         </View>
       </TouchableOpacity>
@@ -453,7 +469,7 @@ export default function CalendarScreen() {
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,

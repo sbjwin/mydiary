@@ -10,11 +10,12 @@ import {
   Modal,
   KeyboardAvoidingView,
   Keyboard,
-  Platform
+  Platform,
+  type ListRenderItemInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRoute, useNavigation } from '@react-navigation/native';
-import { Calendar } from 'react-native-calendars';
+import { useRoute, useNavigation, type RouteProp } from '@react-navigation/native';
+import { Calendar, type DateData } from 'react-native-calendars';
 import { Feather } from '@expo/vector-icons';
 import { Database } from '../database/Database';
 import { printClassRecords, shareClassRecords } from '../services/PrintService';
@@ -28,6 +29,9 @@ import FloatingActionButton from '../components/FloatingActionButton';
 import ConfirmModal from '../components/ConfirmModal';
 import TimePickerModal from '../components/modals/TimePickerModal';
 import RecordPrintModal from '../components/modals/RecordPrintModal';
+import type { ClassRecord, Student } from '../types/models';
+import type { AppNavigationProp, RootStackParamList } from '../types/navigation';
+import type { AppTheme } from '../types/theme';
 
 export { formatDisplayTime };
 
@@ -38,20 +42,20 @@ export default function ClassRecordScreen() {
   const { showToast } = useToast();
   const { isTablet, numColumns } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const navigation = useNavigation();
-  const route = useRoute();
+  const navigation = useNavigation<AppNavigationProp>();
+  const route = useRoute<RouteProp<RootStackParamList, 'ClassRecord'>>();
   const { studentId, recordId, selectedDate, initialDate, initialTime, initialCourse } = route.params || {};
 
-  const [student, setStudent] = useState(null);
+  const [student, setStudent] = useState<Student | null>(null);
 
   // 전체 일지 리스트와 화면에 보여질 리스트(무한 스크롤 용)
-  const [allRecords, setAllRecords] = useState([]);
-  const [displayedRecords, setDisplayedRecords] = useState([]);
+  const [allRecords, setAllRecords] = useState<ClassRecord[]>([]);
+  const [displayedRecords, setDisplayedRecords] = useState<ClassRecord[]>([]);
   const [page, setPage] = useState(1);
 
   // 출력 모달 및 삭제 확인 모달 상태
   const [printModalVisible, setPrintModalVisible] = useState(false);
-  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   // 상단 헤더 우측 인쇄/공유 버튼
   useLayoutEffect(() => {
@@ -72,10 +76,10 @@ export default function ClassRecordScreen() {
   }, [navigation, theme.colors.primary, styles.headerRightBtn]);
 
   // 개별 기록 작성/수정 모달 관련 상태
-  const modalScrollRef = useRef(null);
-  const focusedFieldRef = useRef(null);
+  const modalScrollRef = useRef<ScrollView | null>(null);
+  const focusedFieldRef = useRef<'content' | 'course' | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
-  const [editingRecord, setEditingRecord] = useState(null);
+  const [editingRecord, setEditingRecord] = useState<ClassRecord | null>(null);
   const [editingDate, setEditingDate] = useState('');
   const [editingTime, setEditingTime] = useState('');
   const [editingContent, setEditingContent] = useState('');
@@ -160,7 +164,7 @@ export default function ClassRecordScreen() {
   }, []);
 
   // 기록 수정 모달 열기
-  const openEditModal = useCallback((record) => {
+  const openEditModal = useCallback((record: ClassRecord) => {
     setEditingRecord(record);
     setEditingDate(record.class_date);
     const formattedTime = record.class_time ? (formatDisplayTime(record.class_time) === '(미지정)' ? '' : formatDisplayTime(record.class_time)) : '';
@@ -174,6 +178,7 @@ export default function ClassRecordScreen() {
 
   // 학생 정보 및 수업 기록 로드
   const loadData = useCallback(async () => {
+    if (!studentId) return;
     try {
       const stud = await Database.getStudentById(studentId);
       setStudent(stud);
@@ -194,7 +199,7 @@ export default function ClassRecordScreen() {
           openEditModal(rec);
         }
       } else if (initialDate || selectedDate) {
-        const targetDate = initialDate || selectedDate;
+        const targetDate = initialDate || selectedDate || '';
         const existing = sortedRecs.find(r => r.class_date === targetDate);
         if (existing) {
           openEditModal(existing);
@@ -206,11 +211,11 @@ export default function ClassRecordScreen() {
               const dObj = new Date(targetDate);
               const dayVal = dObj.getDay() === 0 ? 7 : dObj.getDay(); // 1~7
               const matchedSched = stud.default_schedules.find((s) => Number(s.dayOfWeek) === dayVal && s.subject);
-              if (matchedSched) {
+              if (matchedSched?.subject) {
                 fallbackCourse = matchedSched.subject;
               } else {
                 const firstSched = stud.default_schedules.find((s) => s.subject);
-                if (firstSched) fallbackCourse = firstSched.subject;
+                if (firstSched?.subject) fallbackCourse = firstSched.subject;
               }
             }
             if (!fallbackCourse && sortedRecs.length > 0 && sortedRecs[0]?.course) {
@@ -246,8 +251,8 @@ export default function ClassRecordScreen() {
       return;
     }
 
-    const recordData = {
-      student_id: studentId,
+    const recordData: Partial<ClassRecord> = {
+      student_id: studentId || '',
       class_date: editingDate,
       class_time: editingTime.trim() || null,
       course: editingCourse.trim() || null,
@@ -273,7 +278,7 @@ export default function ClassRecordScreen() {
   };
 
   // 기록 삭제 처리
-  const handleDeleteRecord = useCallback((id) => {
+  const handleDeleteRecord = useCallback((id: string) => {
     setDeleteTargetId(id);
   }, []);
 
@@ -291,7 +296,7 @@ export default function ClassRecordScreen() {
     }
   };
 
-  const renderRecordCard = useCallback(({ item }) => {
+  const renderRecordCard = useCallback(({ item }: ListRenderItemInfo<ClassRecord>) => {
     const [, month, day] = item.class_date.split('-');
     return (
       <View style={[styles.cardContainer, isTablet && styles.cardContainerTablet]}>
@@ -466,7 +471,7 @@ export default function ClassRecordScreen() {
                       <Calendar
                         key={theme.isDark ? 'dark' : 'light'}
                         current={editingDate}
-                        onDayPress={(day) => {
+                        onDayPress={(day: DateData) => {
                           setEditingDate(day.dateString);
                           setShowDatePicker(false);
                         }}
@@ -616,7 +621,7 @@ export default function ClassRecordScreen() {
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,
