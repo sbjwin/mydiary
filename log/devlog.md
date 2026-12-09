@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-09: TypeScript 단계적 전환 PR 2 (`feat/ts-phase2-core`) 완료 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **Phase 2 (Database + 4대 핵심 서비스 `git mv` 전환 및 엄격 타입 적용)**:
+    * [models.ts](../src/types/models.ts): `Student` 인터페이스에 선택적 프로필 필드(`school_grade`, `resident_number`, `email`, `parent_name`, `notes`) 보강
+    * [Database.ts](../src/database/Database.ts): `normalizeStudent`, 학생·일지·주간시간표 CRUD, 연쇄 삭제, 백업/복원 메서드 전수 타입 적용
+    * [GoogleDriveService.ts](../src/services/GoogleDriveService.ts): Drive v3 검색/업로드 응답 및 Google Sign-In 호환 응답 타입 정의
+    * [PrintService.ts](../src/services/PrintService.ts): 학생 카드/수업 일지/주간 보고서 HTML 생성 및 인쇄·공유 타입 적용
+    * [DocxExportService.ts](../src/services/DocxExportService.ts): DOCX OpenXML 빌더 옵션 및 `getZipFolder` null-safe 헬퍼 적용
+    * [HwpxExportService.ts](../src/services/HwpxExportService.ts): KS X 6101 OWPML 빌더 및 시간 슬롯 판별 유니온(`HwpxTimeSlot`) 타입 적용 (XML 규격 무변경)
+* **검증 결과**:
+  * `npm run ts:check -- pr2 --strict-files`: 통과 (중복 0건, 금지 문법 0건, `tsc --noEmit` 0 errors)
+  * `npm run ts:status`: PR 2 완료 (`12 / 42 파일`, 28.6%)
+  * `npm run gate`: 통과 (`typecheck` 0 errors + ESLint 0건 + Jest 8스위트/43테스트 통과 + 감사 100점)
+* **미해결 과제 (Still open / Next)**:
+  * PR 1/PR 2 머지 후 다음 세션에서 **PR 3 (`feat/ts-phase3-components`)** 진행 (공용 7개 + 모달 7개 컴포넌트).
+
+---
+
 ## 2026-12-09: TypeScript 단계적 전환 PR 1 (`feat/ts-phase0-1-foundation`) 완료 (by Antigravity)
 
 * **반영 내역 (What landed)**:

@@ -9,6 +9,19 @@ import {
   generateUUID,
   formatPhoneInfo,
 } from '../utils/stringUtils';
+import type {
+  BackupPayload,
+  ClassRecord,
+  ClassRecordWithStudent,
+  DailyScheduleEntry,
+  DefaultSchedule,
+  ScheduleItem,
+  Student,
+  StudentStatus,
+  StudentTerm,
+  WeeklyPlan,
+  WeeklyPlanMap,
+} from '../types/models';
 
 // 기존 모듈과의 100% 하위 호환성을 위한 re-export
 export {
@@ -32,22 +45,29 @@ const LAST_BACKUP_KEY = '@mydiary:last_backup';
  *   2순위: 학생 등록일시 (created_at)
  *   3순위: 오늘 날짜
  */
-export const normalizeStudent = (student, allRecords = []) => {
-  if (!student || typeof student !== 'object') return student;
+export const normalizeStudent = (
+  student: Partial<Student> & { id?: string; name?: string },
+  allRecords: ClassRecord[] = []
+): Student => {
+  if (!student || typeof student !== 'object') return student as Student;
 
   const hasValidTerms = Array.isArray(student.terms) && student.terms.length > 0;
   if (hasValidTerms) {
-    const currentTerm = student.terms[student.terms.length - 1];
+    const terms = student.terms as StudentTerm[];
+    const currentTerm = terms[terms.length - 1];
     return {
       ...student,
+      id: student.id || '',
+      name: student.name || '',
       status: student.status || currentTerm.status || 'active',
-      first_enrolled_date: student.first_enrolled_date || student.terms[0].start_date,
-      current_term_number: student.current_term_number || currentTerm.term_number || student.terms.length,
+      first_enrolled_date: student.first_enrolled_date || terms[0].start_date,
+      current_term_number: student.current_term_number || currentTerm.term_number || terms.length,
+      terms,
     };
   }
 
   // terms가 없는 기존 학생 데이터 정규화
-  let inferredStartDate = null;
+  let inferredStartDate: string | null = null;
   if (Array.isArray(allRecords) && allRecords.length > 0) {
     const studentRecords = allRecords.filter((r) => r.student_id === student.id && r.class_date);
     if (studentRecords.length > 0) {
@@ -66,8 +86,8 @@ export const normalizeStudent = (student, allRecords = []) => {
     inferredStartDate = getTodayDateString();
   }
 
-  const initialStatus = student.status || 'active';
-  const initialTerms = [
+  const initialStatus: StudentStatus = student.status || 'active';
+  const initialTerms: StudentTerm[] = [
     {
       term_number: 1,
       start_date: inferredStartDate,
@@ -79,6 +99,8 @@ export const normalizeStudent = (student, allRecords = []) => {
 
   return {
     ...student,
+    id: student.id || '',
+    name: student.name || '',
     status: initialStatus,
     first_enrolled_date: student.first_enrolled_date || inferredStartDate,
     current_term_number: 1,
@@ -90,10 +112,10 @@ export const Database = {
   // --- 학생 (주소록) CRUD ---
 
   // 학생 전체 목록 조회 (정규화 및 Lazy 마이그레이션 적용)
-  getAllStudents: async () => {
+  getAllStudents: async (): Promise<Student[]> => {
     try {
       const data = await AsyncStorage.getItem(STUDENTS_KEY);
-      const rawStudents = data ? JSON.parse(data) : [];
+      const rawStudents: Array<Partial<Student>> = data ? JSON.parse(data) : [];
       if (!Array.isArray(rawStudents) || rawStudents.length === 0) {
         return [];
       }
@@ -103,7 +125,7 @@ export const Database = {
         (s) => !Array.isArray(s.terms) || s.terms.length === 0
       );
 
-      let records = [];
+      let records: ClassRecord[] = [];
       if (needsMigration) {
         try {
           const recData = await AsyncStorage.getItem(RECORDS_KEY);
@@ -130,7 +152,7 @@ export const Database = {
   },
 
   // 특정 학생 조회
-  getStudentById: async (id) => {
+  getStudentById: async (id: string): Promise<Student | null> => {
     try {
       const students = await Database.getAllStudents();
       const student = students.find((s) => s.id === id);
@@ -142,14 +164,15 @@ export const Database = {
   },
 
   // 학생 추가 (1차 수강 자동 초기화)
-  addStudent: async (studentData) => {
+  addStudent: async (studentData: Partial<Student>): Promise<Student> => {
     const today = getTodayDateString();
     const startDate = studentData.start_date || studentData.first_enrolled_date || today;
-    const initialStatus = studentData.status || 'active';
+    const initialStatus: StudentStatus = studentData.status || 'active';
 
-    const newStudent = {
+    const newStudent: Student = {
       ...studentData,
       id: generateUUID(),
+      name: studentData.name || '',
       created_at: new Date().toISOString(),
       status: initialStatus,
       first_enrolled_date: startDate,
@@ -179,7 +202,7 @@ export const Database = {
   },
 
   // 학생 정보 수정
-  updateStudent: async (id, updatedData) => {
+  updateStudent: async (id: string, updatedData: Partial<Student>): Promise<Student> => {
     try {
       const students = await Database.getAllStudents();
       const index = students.findIndex((s) => s.id === id);
@@ -214,7 +237,10 @@ export const Database = {
   },
 
   // 학생 수강 차수 휴회 처리
-  pauseStudentTerm: async (studentId, { endDate, reason } = {}) => {
+  pauseStudentTerm: async (
+    studentId: string,
+    { endDate, reason }: { endDate?: string; reason?: string } = {}
+  ): Promise<Student> => {
     try {
       const students = await Database.getAllStudents();
       const index = students.findIndex((s) => s.id === studentId);
@@ -258,7 +284,14 @@ export const Database = {
   },
 
   // 학생 재수강(복귀) 시작 처리 (새로운 차수 추가)
-  resumeStudentTerm: async (studentId, { startDate, reason, defaultSchedules } = {}) => {
+  resumeStudentTerm: async (
+    studentId: string,
+    {
+      startDate,
+      reason,
+      defaultSchedules,
+    }: { startDate?: string; reason?: string; defaultSchedules?: DefaultSchedule[] } = {}
+  ): Promise<Student> => {
     try {
       const students = await Database.getAllStudents();
       const index = students.findIndex((s) => s.id === studentId);
@@ -298,7 +331,7 @@ export const Database = {
   },
 
   // 학생 삭제 (해당 학생의 수업 기록도 함께 삭제 - CASCADE)
-  deleteStudent: async (id) => {
+  deleteStudent: async (id: string): Promise<void> => {
     try {
       // 1. 학생 삭제
       const students = await Database.getAllStudents();
@@ -318,11 +351,11 @@ export const Database = {
   // --- 수업 기록 CRUD ---
 
   // 수업 기록 전체 조회
-  getAllRecords: async () => {
+  getAllRecords: async (): Promise<ClassRecord[]> => {
     try {
       const data = await AsyncStorage.getItem(RECORDS_KEY);
       if (!data) return [];
-      let records = JSON.parse(data);
+      let records: ClassRecord[] = JSON.parse(data);
       const needsMigration = records.some((r) => r.book_issue_date !== undefined);
       if (needsMigration) {
         records = records.map((record) => {
@@ -342,7 +375,7 @@ export const Database = {
   },
 
   // 특정 학생의 전체 수업 기록 조회
-  getRecordsByStudent: async (studentId) => {
+  getRecordsByStudent: async (studentId: string): Promise<ClassRecord[]> => {
     try {
       const records = await Database.getAllRecords();
       return records.filter((r) => r.student_id === studentId);
@@ -353,7 +386,7 @@ export const Database = {
   },
 
   // 특정 날짜의 전체 수업 기록 조회
-  getRecordsByDate: async (dateString) => {
+  getRecordsByDate: async (dateString: string): Promise<ClassRecordWithStudent[]> => {
     try {
       const records = await Database.getAllRecords();
       const students = await Database.getAllStudents();
@@ -372,7 +405,7 @@ export const Database = {
         return {
           ...record,
           studentName: student ? student.name : '알 수 없는 학생',
-          studyMethod: student ? student.study_method : null,
+          studyMethod: student?.study_method ?? null,
         };
       });
     } catch (e) {
@@ -382,7 +415,7 @@ export const Database = {
   },
 
   // 특정 날짜의 시간표 계획 + 실제 수업 기록 통합 조회 (달력 및 홈 연동용)
-  getDailyScheduleAndRecords: async (dateString) => {
+  getDailyScheduleAndRecords: async (dateString: string): Promise<DailyScheduleEntry[]> => {
     try {
       const monday = getMondayOfWeek(dateString);
       const weeklyPlan = await Database.getWeeklyPlan(monday);
@@ -404,8 +437,8 @@ export const Database = {
         return true;
       });
 
-      const mappedList = [];
-      const matchedRecordIds = new Set();
+      const mappedList: DailyScheduleEntry[] = [];
+      const matchedRecordIds = new Set<string>();
 
       // 1. 계획된 수업들을 기준으로 일지 작성 여부 매핑
       scheduledForDay.forEach((planItem) => {
@@ -488,10 +521,12 @@ export const Database = {
   },
 
   // 수업 기록 추가
-  addClassRecord: async (recordData) => {
-    const newRecord = {
+  addClassRecord: async (recordData: Partial<ClassRecord>): Promise<ClassRecord> => {
+    const newRecord: ClassRecord = {
       ...recordData,
       id: generateUUID(),
+      student_id: recordData.student_id || '',
+      class_date: recordData.class_date || '',
       created_at: new Date().toISOString(),
     };
 
@@ -507,7 +542,7 @@ export const Database = {
   },
 
   // 수업 기록 수정
-  updateClassRecord: async (id, updatedData) => {
+  updateClassRecord: async (id: string, updatedData: Partial<ClassRecord>): Promise<ClassRecord> => {
     try {
       const records = await Database.getAllRecords();
       const index = records.findIndex((r) => r.id === id);
@@ -530,7 +565,7 @@ export const Database = {
   },
 
   // 수업 기록 삭제
-  deleteClassRecord: async (id) => {
+  deleteClassRecord: async (id: string): Promise<void> => {
     try {
       const records = await Database.getAllRecords();
       const filteredRecords = records.filter((r) => r.id !== id);
@@ -544,7 +579,7 @@ export const Database = {
   // --- 주간 계획 (Weekly Plans) CRUD ---
   
   // 모든 주간 계획 맵 조회
-  getAllWeeklyPlansMap: async () => {
+  getAllWeeklyPlansMap: async (): Promise<WeeklyPlanMap> => {
     try {
       const data = await AsyncStorage.getItem(WEEKLY_PLANS_KEY);
       return data ? JSON.parse(data) : {};
@@ -555,7 +590,7 @@ export const Database = {
   },
 
   // 특정 주차(weekKey: 월요일 YYYY-MM-DD) 계획 조회 (없으면 빈 주간 계획 반환)
-  getWeeklyPlan: async (weekKey) => {
+  getWeeklyPlan: async (weekKey: string): Promise<WeeklyPlan> => {
     try {
       const plansMap = await Database.getAllWeeklyPlansMap();
       if (plansMap[weekKey]) {
@@ -599,7 +634,7 @@ export const Database = {
   },
 
   // 다른 주차의 시간표를 대상 주차로 복사 (날짜 재계산 및 ID 신규 발급)
-  copyWeeklyPlan: async (sourceWeekKey, targetWeekKey) => {
+  copyWeeklyPlan: async (sourceWeekKey: string, targetWeekKey: string): Promise<WeeklyPlan | null> => {
     try {
       const plansMap = await Database.getAllWeeklyPlansMap();
       const sourcePlan = plansMap[sourceWeekKey];
@@ -620,13 +655,14 @@ export const Database = {
       });
 
       // 기존 대상 주차 계획이 있으면 가져오고 없으면 새로 생성
-      const targetPlan = plansMap[targetWeekKey] || {
+      const targetPlan: WeeklyPlan = plansMap[targetWeekKey] || {
         weekKey: targetWeekKey,
         startDate: targetWeekKey,
         endDate: getDateFromMondayOffset(targetWeekKey, 6),
         mainNotes: '',
         prevAbsentNotes: '',
         specialNotes: '',
+        scheduleItems: [],
         callItems: [],
       };
 
@@ -645,11 +681,11 @@ export const Database = {
   },
 
   // 학생들의 기본 정규 시간표(default_schedules)로부터 주간 계획 불러오기 (중복 시간 자동 정제)
-  loadWeeklyPlanFromStudentDefaults: async (weekKey) => {
+  loadWeeklyPlanFromStudentDefaults: async (weekKey: string): Promise<WeeklyPlan> => {
     try {
       const students = await Database.getAllStudents();
-      const defaultScheduleItems = [];
-      const seenKeys = new Set(); // studentId + dayOfWeek + startTime 중복 방지
+      const defaultScheduleItems: ScheduleItem[] = [];
+      const seenKeys = new Set<string>(); // studentId + dayOfWeek + startTime 중복 방지
 
       students.forEach((student) => {
         if (student.status === 'paused') {
@@ -674,7 +710,7 @@ export const Database = {
             const studentPhone = student.mobile_phone || student.mobilePhone;
             const homePhone = student.phone_number || student.phoneNumber;
 
-            const phoneList = [];
+            const phoneList: string[] = [];
             if (studentPhone) phoneList.push(`(본)${studentPhone}`);
             if (parentPhone) phoneList.push(`(모)${parentPhone}`);
             if (homePhone) phoneList.push(`(전화)${homePhone}`);
@@ -707,13 +743,14 @@ export const Database = {
       });
 
       const plansMap = await Database.getAllWeeklyPlansMap();
-      const currentPlan = plansMap[weekKey] || {
+      const currentPlan: WeeklyPlan = plansMap[weekKey] || {
         weekKey: weekKey,
         startDate: weekKey,
         endDate: getDateFromMondayOffset(weekKey, 6),
         mainNotes: '',
         prevAbsentNotes: '',
         specialNotes: '',
+        scheduleItems: [],
         callItems: [],
       };
 
@@ -732,7 +769,7 @@ export const Database = {
   },
 
   // 특정 주차 계획 전체 저장
-  saveWeeklyPlan: async (weekKey, planData) => {
+  saveWeeklyPlan: async (weekKey: string, planData: WeeklyPlan): Promise<WeeklyPlan> => {
     try {
       const plansMap = await Database.getAllWeeklyPlansMap();
       const normalizedScheduleItems = Array.isArray(planData.scheduleItems)
@@ -759,13 +796,13 @@ export const Database = {
   // --- 백업 / 복원 (Export / Import) ---
 
   // 모든 데이터를 하나의 JSON 문자열로 내보내기
-  exportAllData: async () => {
+  exportAllData: async (): Promise<string> => {
     try {
       const students = await Database.getAllStudents();
       const records = await Database.getAllRecords();
       const weeklyPlans = await Database.getAllWeeklyPlansMap();
 
-      const backupData = {
+      const backupData: BackupPayload = {
         students,
         records,
         weeklyPlans,
@@ -780,7 +817,7 @@ export const Database = {
   },
 
   // JSON 파싱된 데이터를 기존 AsyncStorage에 덮어쓰기
-  importAllData: async (parsedData) => {
+  importAllData: async (parsedData: Partial<BackupPayload> | null | undefined): Promise<void> => {
     try {
       if (!parsedData) {
         throw new Error('No data provided for import');
@@ -803,7 +840,7 @@ export const Database = {
   },
 
   // 마지막 백업 일시(ISO String) 조회
-  getLastBackupTime: async () => {
+  getLastBackupTime: async (): Promise<string | null> => {
     try {
       return await AsyncStorage.getItem(LAST_BACKUP_KEY);
     } catch (e) {
@@ -813,7 +850,7 @@ export const Database = {
   },
 
   // 마지막 백업 일시 저장
-  setLastBackupTime: async (isoString = new Date().toISOString()) => {
+  setLastBackupTime: async (isoString = new Date().toISOString()): Promise<void> => {
     try {
       await AsyncStorage.setItem(LAST_BACKUP_KEY, isoString);
     } catch (e) {

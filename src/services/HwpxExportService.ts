@@ -3,18 +3,68 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as FileSystemNext from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
-import { formatPhoneInfo } from '../utils/stringUtils';
-import { escapeXml } from '../utils/stringUtils';
+import { formatPhoneInfo, escapeXml } from '../utils/stringUtils';
+import type { ScheduleItem, WeeklyPlan } from '../types/models';
 
 // 하위 호환성 유지
 export { escapeXml };
 
 const TEACHER_NAME = '성백진';
 
+interface HwpxMargin {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+interface HwpxCellOptions {
+  paragraphs?: string | string[];
+  width?: number;
+  height?: number;
+  colAddr?: number;
+  rowAddr?: number;
+  colSpan?: number;
+  rowSpan?: number;
+  borderFillIDRef?: number;
+  vertAlign?: string;
+  hasMargin?: number;
+  margin?: HwpxMargin;
+}
+
+type HwpxLunchSlot = {
+  label: string;
+  hour: number;
+  height: number;
+  isLunch: true;
+  bfTime: number;
+  bfBar: number;
+};
+
+type HwpxRegularSlot = {
+  label: string;
+  hour: number;
+  height: number;
+  isLunch?: false;
+  bfTime: number;
+  bfDay: number;
+  bfSat: number;
+};
+
+type HwpxTimeSlot = HwpxLunchSlot | HwpxRegularSlot;
+
+const getZipFolder = (parent: JSZip, name: string): JSZip => {
+  const folder = parent.folder(name);
+  if (!folder) {
+    throw new Error(`ZIP 폴더를 생성할 수 없습니다: ${name}`);
+  }
+  return folder;
+};
+
 /**
  * 텍스트 런(Run) 생성 헬퍼
  */
-const createRun = (text, charPrIDRef = 0) => {
+const createRun = (text: string | null | undefined, charPrIDRef = 0): string => {
   if (!text) {
     return `<hp:run charPrIDRef="${charPrIDRef}"/>`;
   }
@@ -24,7 +74,7 @@ const createRun = (text, charPrIDRef = 0) => {
 /**
  * 문단(Paragraph) 생성 헬퍼
  */
-const createParagraph = (runs = [], paraPrIDRef = 0) => {
+const createParagraph = (runs: string | string[] = [], paraPrIDRef = 0): string => {
   const runContent = Array.isArray(runs) ? runs.join('') : runs;
   return `<hp:p id="0" paraPrIDRef="${paraPrIDRef}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${runContent || createRun('', 0)}</hp:p>`;
 };
@@ -45,7 +95,7 @@ const createCell = ({
   vertAlign = 'TOP',
   hasMargin = 1,
   margin = { left: 280, right: 280, top: 280, bottom: 280 },
-}) => {
+}: HwpxCellOptions): string => {
   const content = Array.isArray(paragraphs) ? paragraphs.join('') : paragraphs;
   const m = margin || { left: 280, right: 280, top: 280, bottom: 280 };
   return `<hp:tc name="" header="0" hasMargin="${hasMargin}" protect="0" editable="0" dirty="0" borderFillIDRef="${borderFillIDRef}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${vertAlign}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${content || createParagraph([], 7)}</hp:subList><hp:cellAddr colAddr="${colAddr}" rowAddr="${rowAddr}"/><hp:cellSpan colSpan="${colSpan}" rowSpan="${rowSpan}"/><hp:cellSz width="${width}" height="${height}"/><hp:cellMargin left="${m.left}" right="${m.right}" top="${m.top}" bottom="${m.bottom}"/></hp:tc>`;
@@ -54,7 +104,7 @@ const createCell = ({
 /**
  * 표 행(Row) 생성 헬퍼
  */
-const createRow = (cells = []) => {
+const createRow = (cells: string[] = []): string => {
   return `<hp:tr>${cells.join('')}</hp:tr>`;
 };
 
@@ -66,7 +116,7 @@ const TEMPLATE_HEADER_XML = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone
 /**
  * OWPML header.xml 생성
  */
-export const buildHeaderXml = () => {
+export const buildHeaderXml = (): string => {
   return TEMPLATE_HEADER_XML;
 };
 
@@ -74,12 +124,12 @@ export const buildHeaderXml = () => {
  * 주간 계획 데이터로부터 OWPML section0.xml 본문 생성
  * 템플릿(hwpx-template.hwpx) 19개 행 완결 단일 통합 표 규격 100% 일치
  */
-export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
+export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan?: Partial<WeeklyPlan> | null): string => {
   const startDate = weeklyPlan?.startDate || '2026-09-14';
   const [year, month, day] = startDate.split('-').map(Number);
 
   // 요일 헤더 계산
-  const getDayHeader = (offset, label) => {
+  const getDayHeader = (offset: number, label: string): string => {
     const d = new Date(year, month - 1, day + offset);
     return `${label} (${d.getMonth() + 1}/${d.getDate()})`;
   };
@@ -96,9 +146,9 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
   const sundayDate = new Date(year, month - 1, day + 6);
   const sundayHeader = `${sundayDate.getMonth() + 1}/${sundayDate.getDate()}`;
 
-  const scheduleItems = weeklyPlan?.scheduleItems || [];
+  const scheduleItems: ScheduleItem[] = weeklyPlan?.scheduleItems || [];
 
-  const timeSlots = [
+  const timeSlots: HwpxTimeSlot[] = [
     { label: '9시', hour: 9, height: 2550, bfTime: 12, bfDay: 8, bfSat: 13 },
     { label: '10시', hour: 10, height: 5102, bfTime: 14, bfDay: 6, bfSat: 15 },
     { label: '11시', hour: 11, height: 5102, bfTime: 14, bfDay: 6, bfSat: 15 },
@@ -113,7 +163,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
     { label: '8시', hour: 20, height: 5102, bfTime: 19, bfDay: 17, bfSat: 18 },
   ];
 
-  const getItemsForSlot = (dayOfWeek, hour) => {
+  const getItemsForSlot = (dayOfWeek: number, hour: number): ScheduleItem[] => {
     return scheduleItems.filter((item) => {
       if (Number(item.dayOfWeek) !== dayOfWeek) return false;
       const rawHour = (item.startTime || '').match(/\d{1,2}/);
@@ -128,8 +178,8 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
   const sundayItems = scheduleItems.filter((item) => Number(item.dayOfWeek) === 7);
 
   // 평일(월~토) 수업 카드 문단 생성
-  const renderWeekdayItemParagraphs = (item) => {
-    const pars = [];
+  const renderWeekdayItemParagraphs = (item: ScheduleItem): string[] => {
+    const pars: string[] = [];
     const timeAndName = `${item.startTime || ''} ${item.studentName || ''}`.trim();
     pars.push(createParagraph([createRun(timeAndName, 8)], 7));
 
@@ -161,8 +211,8 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
   };
 
   // 일요일 수업 카드 문단 생성
-  const renderSundayItemParagraphs = (item) => {
-    const pars = [];
+  const renderSundayItemParagraphs = (item: ScheduleItem): string[] => {
+    const pars: string[] = [];
     const timeAndName = `${item.startTime || ''} ${item.studentName || ''}`.trim();
     pars.push(createParagraph([createRun(timeAndName, 13)], 7));
 
@@ -193,7 +243,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
     return pars;
   };
 
-  const tableRows = [];
+  const tableRows: string[] = [];
 
   // Row 0: 학원수업 / 방문수업 (colSpan 9)
   tableRows.push(
@@ -294,7 +344,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
       const isSaturday = dayOfWeek === 6;
       const bf = isSaturday ? slot.bfSat : slot.bfDay;
 
-      let cellParagraphs = [];
+      let cellParagraphs: string[] = [];
       if (items.length === 0) {
         cellParagraphs = [createParagraph([], 7)];
       } else {
@@ -354,7 +404,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
   );
 
   // 하단 좌측 기타업무 문단 서식화
-  const formatBulletList = (text, defaultText) => {
+  const formatBulletList = (text: string | undefined, defaultText: string): string => {
     const raw = text || defaultText;
     const lines = raw.split('\n').map((line) => line.trim()).filter(Boolean);
     return lines
@@ -397,7 +447,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
     { label: '', hour: 18, bfTime: 17, bfItem: 18 },
   ];
 
-  const getSundayItemsForHour = (hour) => {
+  const getSundayItemsForHour = (hour: number): ScheduleItem[] => {
     return sundayItems.filter((item) => {
       const rawHour = (item.startTime || '').match(/\d{1,2}/);
       if (!rawHour) return false;
@@ -410,7 +460,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
     const rowAddr = 15 + r;
     const lSlot = sundayLeftSlots[r];
     const rSlot = sundayRightSlots[r];
-    const cells = [];
+    const cells: string[] = [];
 
     // Row 15의 첫 셀: 기타업무 4행 병합
     if (r === 0) {
@@ -446,7 +496,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
 
     // 좌측 수업 셀 (colAddr 4 span 2)
     const lItems = getSundayItemsForHour(lSlot.hour);
-    let lPars = [];
+    let lPars: string[] = [];
     if (lItems.length > 0) {
       lItems.forEach((it, idx) => {
         if (idx > 0) lPars.push(createParagraph([createRun('------------------------', 14)], 6));
@@ -486,7 +536,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
 
     // 우측 수업 셀 (colAddr 7 span 2)
     const rItems = getSundayItemsForHour(rSlot.hour);
-    let rPars = [];
+    let rPars: string[] = [];
     if (rItems.length > 0) {
       rItems.forEach((it, idx) => {
         if (idx > 0) rPars.push(createParagraph([createRun('------------------------', 14)], 6));
@@ -571,7 +621,7 @@ export const buildWeeklyPlanHwpxSectionXml = (weeklyPlan) => {
 /**
  * 주간 보고서 .hwpx 한글 파일 생성 및 공유 실행
  */
-export const shareWeeklyReportHwpx = async (weeklyPlan) => {
+export const shareWeeklyReportHwpx = async (weeklyPlan?: Partial<WeeklyPlan> | null): Promise<void> => {
   try {
     const isAvailable = await Sharing.isAvailableAsync();
     if (!isAvailable) {
@@ -601,7 +651,7 @@ export const shareWeeklyReportHwpx = async (weeklyPlan) => {
     );
 
     // 4. META-INF/container.xml, manifest.xml, container.rdf
-    const metaFolder = zip.folder('META-INF');
+    const metaFolder = getZipFolder(zip, 'META-INF');
     metaFolder.file(
       'container.xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<ocf:container xmlns:ocf="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf">\n  <ocf:rootfiles>\n    <ocf:rootfile full-path="Contents/content.hpf" media-type="application/hwpml-package+xml"/>\n  </ocf:rootfiles>\n</ocf:container>`
@@ -616,7 +666,7 @@ export const shareWeeklyReportHwpx = async (weeklyPlan) => {
     );
 
     // 5. Contents/content.hpf
-    const contentsFolder = zip.folder('Contents');
+    const contentsFolder = getZipFolder(zip, 'Contents');
     contentsFolder.file(
       'content.hpf',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -677,6 +727,7 @@ export const shareWeeklyReportHwpx = async (weeklyPlan) => {
     });
   } catch (error) {
     console.error('Failed to export HWPX:', error);
-    Alert.alert('문서 생성 오류', `한글 문서(.hwpx) 생성 중 오류가 발생했습니다.\n(${error?.message || error})`);
+    const errMsg = error instanceof Error ? error.message : String(error);
+    Alert.alert('문서 생성 오류', `한글 문서(.hwpx) 생성 중 오류가 발생했습니다.\n(${errMsg})`);
   }
 };

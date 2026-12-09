@@ -1,10 +1,52 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import type { BackupPayload } from '../types/models';
 
 const SCOPES = ['https://www.googleapis.com/auth/drive.appdata'];
 
+export interface GoogleDriveUser {
+  id?: string;
+  name?: string | null;
+  email?: string;
+  photo?: string | null;
+  [key: string]: unknown;
+}
+
+interface GoogleDriveApiError {
+  message?: string;
+  code?: number;
+}
+
+interface GoogleDriveFile {
+  id: string;
+  name?: string;
+}
+
+interface GoogleDriveSearchResponse {
+  files?: GoogleDriveFile[];
+  error?: GoogleDriveApiError;
+}
+
+export interface GoogleDriveUploadResponse {
+  id?: string;
+  name?: string;
+  error?: GoogleDriveApiError;
+  [key: string]: unknown;
+}
+
+interface GoogleSignInCompatResponse {
+  user?: GoogleDriveUser | null;
+  data?: { user?: GoogleDriveUser | null } | null;
+}
+
+const extractGoogleUser = (res: unknown): GoogleDriveUser | null => {
+  if (!res || typeof res !== 'object') return null;
+  const typed = res as GoogleSignInCompatResponse;
+  return typed.user || typed.data?.user || null;
+};
+
 export const GoogleDriveService = {
   // 초기화 (App.js나 필요한 곳에서 호출 권장)
-  init: () => {
+  init: (): void => {
     GoogleSignin.configure({
       scopes: SCOPES,
       webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
@@ -12,7 +54,7 @@ export const GoogleDriveService = {
   },
 
   // 로그인 및 토큰 가져오기
-  signInAndGetToken: async () => {
+  signInAndGetToken: async (): Promise<string> => {
     try {
       await GoogleSignin.hasPlayServices();
       await GoogleSignin.signIn();
@@ -25,11 +67,11 @@ export const GoogleDriveService = {
   },
 
   // 구글 드라이브에 백업 업로드
-  uploadBackup: async (backupJsonString) => {
+  uploadBackup: async (backupJsonString: string): Promise<GoogleDriveUploadResponse> => {
     try {
       const accessToken = await GoogleDriveService.signInAndGetToken();
 
-      let metadata = {
+      const metadata: { name: string; parents?: string[] } = {
         name: 'mydiary_backup.json',
       };
 
@@ -38,7 +80,7 @@ export const GoogleDriveService = {
       const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      const searchData = await searchRes.json();
+      const searchData = (await searchRes.json()) as GoogleDriveSearchResponse;
       console.log('Upload Search Data:', searchData);
 
       if (searchData.error) {
@@ -82,7 +124,7 @@ export const GoogleDriveService = {
         body: body,
       });
 
-      const uploadData = await uploadRes.json();
+      const uploadData = (await uploadRes.json()) as GoogleDriveUploadResponse;
       if (uploadData.error) {
         throw new Error(`Upload Error: ${uploadData.error.message}`);
       }
@@ -94,7 +136,7 @@ export const GoogleDriveService = {
   },
 
   // 구글 드라이브에서 백업 다운로드
-  downloadBackup: async () => {
+  downloadBackup: async (): Promise<Partial<BackupPayload>> => {
     try {
       const accessToken = await GoogleDriveService.signInAndGetToken();
 
@@ -103,7 +145,7 @@ export const GoogleDriveService = {
       const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      const searchData = await searchRes.json();
+      const searchData = (await searchRes.json()) as GoogleDriveSearchResponse;
       console.log('Download Search Data:', searchData);
 
       if (searchData.error) {
@@ -130,24 +172,21 @@ export const GoogleDriveService = {
   },
 
   // 현재 로그인된 유저 정보 가져오기
-  getCurrentUser: async () => {
+  getCurrentUser: async (): Promise<GoogleDriveUser | null> => {
     try {
       const currentUser = await GoogleSignin.getCurrentUser();
-      if (currentUser) {
-        return currentUser.user || currentUser.data?.user || null;
-      }
-      return null;
-    } catch (e) {
+      return extractGoogleUser(currentUser);
+    } catch {
       return null;
     }
   },
 
   // 구글 로그인 실행
-  signIn: async () => {
+  signIn: async (): Promise<GoogleDriveUser | null> => {
     try {
       await GoogleSignin.hasPlayServices();
       const response = await GoogleSignin.signIn();
-      return response ? (response.user || response.data?.user || null) : null;
+      return extractGoogleUser(response);
     } catch (error) {
       console.error('Google Sign-In Error:', error);
       throw error;
@@ -155,7 +194,7 @@ export const GoogleDriveService = {
   },
 
   // 로그아웃
-  signOut: async () => {
+  signOut: async (): Promise<void> => {
     try {
       await GoogleSignin.signOut();
     } catch (error) {

@@ -35,6 +35,11 @@ export interface Student {
   parentMobilePhone?: string;
   phone_number?: string;
   phoneNumber?: string;
+  school_grade?: string;
+  resident_number?: string;
+  email?: string;
+  parent_name?: string;
+  notes?: string;
   memo?: string;
   [key: string]: unknown;
 }
