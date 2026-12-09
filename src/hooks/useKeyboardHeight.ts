@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard, Platform, type KeyboardEvent } from 'react-native';
+
+export interface UseKeyboardHeightOptions {
+  onShow?: (event: KeyboardEvent) => void;
+  onHide?: () => void;
+}
+
+export interface UseKeyboardHeightResult {
+  isKeyboardVisible: boolean;
+  keyboardHeight: number;
+}
 
 /**
  * 키보드 표시 여부 및 높이를 추적하는 공통 훅
- * @param {object} [options] - 선택적 콜백 옵션
- * @param {(event: object) => void} [options.onShow] - 키보드가 열릴 때 호출되는 콜백
- * @param {() => void} [options.onHide] - 키보드가 닫힐 때 호출되는 콜백
- * @returns {{ isKeyboardVisible: boolean, keyboardHeight: number }} 키보드 상태 객체
  */
-export function useKeyboardHeight(options = {}) {
+export function useKeyboardHeight(options: UseKeyboardHeightOptions = {}): UseKeyboardHeightResult {
   const { onShow, onHide } = options;
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -17,7 +23,7 @@ export function useKeyboardHeight(options = {}) {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
 
-    const showSub = Keyboard.addListener(showEvent, (e) => {
+    const showSub = Keyboard.addListener(showEvent, (e: KeyboardEvent) => {
       setIsKeyboardVisible(true);
       if (e?.endCoordinates?.height) {
         setKeyboardHeight(e.endCoordinates.height);

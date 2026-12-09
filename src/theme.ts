@@ -1,6 +1,13 @@
 // MyDiary 모바일 테마 프리셋 및 라이트/다크 시맨틱 디자인 토큰 시스템
+import type {
+  AppTheme,
+  SemanticColorTokens,
+  ThemePreset,
+  ThemePresetId,
+  ThemeSpacing,
+} from './types/theme';
 
-export const THEME_PRESETS = [
+export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: 'classic',
     name: '클래식 슬레이트',
@@ -163,7 +170,7 @@ export const THEME_PRESETS = [
   },
 ];
 
-const lightSemanticTokens = {
+const lightSemanticTokens: SemanticColorTokens = {
   white: '#ffffff',
   cardBg: '#ffffff',
   cardBgTint: '#f9fafb',
@@ -224,7 +231,7 @@ const lightSemanticTokens = {
   borderLight: '#e2e8f0',
 };
 
-const darkSemanticTokens = {
+const darkSemanticTokens: SemanticColorTokens = {
   white: '#1e293b',
   cardBg: '#1e293b',
   cardBgTint: '#162033',
@@ -285,14 +292,14 @@ const darkSemanticTokens = {
   borderLight: '#334155',
 };
 
-const spacing = {
+const spacing: ThemeSpacing = {
   xs: 4,
   sm: 8,
   md: 16,
   lg: 24,
 };
 
-export const getTheme = (themeId, isDark = false) => {
+export const getTheme = (themeId?: ThemePresetId | string, isDark = false): AppTheme => {
   const preset = THEME_PRESETS.find((t) => t.id === themeId) || THEME_PRESETS[0];
   const { dark: darkOverrides, ...lightBase } = preset;
   const semanticTokens = isDark ? darkSemanticTokens : lightSemanticTokens;
@@ -316,4 +323,4 @@ export const getTheme = (themeId, isDark = false) => {
 };
 
 // 하위 호환용 기본 theme 객체 (기존 import { theme } from '../theme' 지원)
-export const theme = getTheme('classic', false);
+export const theme: AppTheme = getTheme('classic', false);

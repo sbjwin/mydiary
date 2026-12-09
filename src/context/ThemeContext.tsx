@@ -1,28 +1,46 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useMemo,
+  type ReactNode,
+} from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { THEME_PRESETS, getTheme } from '../theme';
+import type { ColorMode, ThemeContextValue, ThemePresetId } from '../types/theme';
 
 const THEME_STORAGE_KEY = '@mydiary_theme_id';
 const COLOR_MODE_STORAGE_KEY = '@mydiary_color_mode';
-const DEFAULT_THEME_ID = 'classic';
-const DEFAULT_COLOR_MODE = 'system';
-const VALID_COLOR_MODES = ['system', 'light', 'dark'];
+const DEFAULT_THEME_ID: ThemePresetId = 'classic';
+const DEFAULT_COLOR_MODE: ColorMode = 'system';
+const VALID_COLOR_MODES: readonly ColorMode[] = ['system', 'light', 'dark'];
 
-const ThemeContext = createContext({
+const isThemePresetId = (value: string): value is ThemePresetId =>
+  THEME_PRESETS.some((p) => p.id === value);
+
+const isColorMode = (value: string): value is ColorMode =>
+  VALID_COLOR_MODES.includes(value as ColorMode);
+
+const ThemeContext = createContext<ThemeContextValue>({
   currentThemeId: DEFAULT_THEME_ID,
   colorMode: DEFAULT_COLOR_MODE,
   isDark: false,
   theme: getTheme(DEFAULT_THEME_ID, false),
-  setThemeId: () => {},
-  setColorMode: () => {},
+  setThemeId: async () => {},
+  setColorMode: async () => {},
   presets: THEME_PRESETS,
 });
 
-export const ThemeProvider = ({ children }) => {
+export interface ThemeProviderProps {
+  children: ReactNode;
+}
+
+export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   const systemScheme = useColorScheme();
-  const [currentThemeId, setCurrentThemeIdState] = useState(DEFAULT_THEME_ID);
-  const [colorMode, setColorModeState] = useState(DEFAULT_COLOR_MODE);
+  const [currentThemeId, setCurrentThemeIdState] = useState<ThemePresetId>(DEFAULT_THEME_ID);
+  const [colorMode, setColorModeState] = useState<ColorMode>(DEFAULT_COLOR_MODE);
 
   useEffect(() => {
     const loadSavedTheme = async () => {
@@ -31,10 +49,10 @@ export const ThemeProvider = ({ children }) => {
           AsyncStorage.getItem(THEME_STORAGE_KEY),
           AsyncStorage.getItem(COLOR_MODE_STORAGE_KEY),
         ]);
-        if (savedId && THEME_PRESETS.some((p) => p.id === savedId)) {
+        if (savedId && isThemePresetId(savedId)) {
           setCurrentThemeIdState(savedId);
         }
-        if (savedMode && VALID_COLOR_MODES.includes(savedMode)) {
+        if (savedMode && isColorMode(savedMode)) {
           setColorModeState(savedMode);
         }
       } catch (err) {
@@ -44,8 +62,8 @@ export const ThemeProvider = ({ children }) => {
     loadSavedTheme();
   }, []);
 
-  const setThemeId = async (newThemeId) => {
-    if (!THEME_PRESETS.some((p) => p.id === newThemeId)) return;
+  const setThemeId = async (newThemeId: ThemePresetId | string): Promise<void> => {
+    if (!isThemePresetId(newThemeId)) return;
     setCurrentThemeIdState(newThemeId);
     try {
       await AsyncStorage.setItem(THEME_STORAGE_KEY, newThemeId);
@@ -54,8 +72,8 @@ export const ThemeProvider = ({ children }) => {
     }
   };
 
-  const setColorMode = async (newMode) => {
-    if (!VALID_COLOR_MODES.includes(newMode)) return;
+  const setColorMode = async (newMode: ColorMode | string): Promise<void> => {
+    if (!isColorMode(newMode)) return;
     setColorModeState(newMode);
     try {
       await AsyncStorage.setItem(COLOR_MODE_STORAGE_KEY, newMode);
@@ -84,4 +102,4 @@ export const ThemeProvider = ({ children }) => {
   );
 };
 
-export const useTheme = () => useContext(ThemeContext);
+export const useTheme = (): ThemeContextValue => useContext(ThemeContext);

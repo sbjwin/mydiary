@@ -4,10 +4,8 @@
 
 /**
  * HTML 특수문자 이스케이프
- * @param {string} text
- * @returns {string}
  */
-export const escapeHtml = (text) => {
+export const escapeHtml = (text: unknown): string => {
   if (text === null || text === undefined) return '';
   return String(text)
     .replace(/&/g, '&amp;')
@@ -19,10 +17,8 @@ export const escapeHtml = (text) => {
 
 /**
  * XML 특수문자 이스케이프 (HWPX, DOCX 내보내기용)
- * @param {string} unsafe
- * @returns {string}
  */
-export const escapeXml = (unsafe) => {
+export const escapeXml = (unsafe: unknown): string => {
   if (unsafe === null || unsafe === undefined) return '';
   return String(unsafe)
     .replace(/&/g, '&amp;')
@@ -35,10 +31,8 @@ export const escapeXml = (unsafe) => {
 /**
  * 다양한 형태의 시간 문자열을 'HH:mm' 24시간 디지털 형식으로 정규화
  * 예: '오전 11시' -> '11:00', '오후 2시 30분' -> '14:30', '11:00' -> '11:00'
- * @param {string} timeStr
- * @returns {string}
  */
-export const formatDisplayTime = (timeStr) => {
+export const formatDisplayTime = (timeStr?: string | null): string => {
   if (!timeStr || !timeStr.trim()) return '(미지정)';
   const str = timeStr.trim();
 
@@ -74,10 +68,8 @@ export const formatDisplayTime = (timeStr) => {
 
 /**
  * 연락처 정보 정규화 헬퍼: 학부모는 (모)010-..., 학생 본인은 (본)010-... 형태로 통일
- * @param {string} phoneInfo
- * @returns {string}
  */
-export const formatPhoneInfo = (phoneInfo) => {
+export const formatPhoneInfo = (phoneInfo?: string | null): string => {
   if (!phoneInfo || typeof phoneInfo !== 'string') return '';
 
   return phoneInfo
@@ -132,9 +124,8 @@ export const formatPhoneInfo = (phoneInfo) => {
 
 /**
  * 간단한 UUID 생성 헬퍼
- * @returns {string}
  */
-export const generateUUID = () => {
+export const generateUUID = (): string => {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = Math.floor(Math.random() * 16);
     const v = c === 'x' ? r : (r % 4) + 8;
