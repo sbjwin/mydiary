@@ -39,6 +39,7 @@ graph TD
 | **사용 설명** | 시각 사용 가이드 (캡처 매뉴얼) | [docs/user-guide.md](file:///d:/development/mydiary/docs/user-guide.md) | 6대 핵심 기능 화면 캡처(`assets/guide/*.png`) 및 번호별 사용법 |
 | **UI 감사** | UI 정밀 점검 보고서 (2026-12-05) | [docs/ui-audit-2026-12-05.md](file:///d:/development/mydiary/docs/ui-audit-2026-12-05.md) | 2026 모바일 트렌드 적합성, UI 중복·모호성 전수 점검 및 3단계 고도화 계획 |
 | **의사결정** | 아키텍처 결정 기록 (ADR) | [docs/decisions.md](file:///d:/development/mydiary/docs/decisions.md) | 기술 스택 및 라이브러리 선정 이유, 보안 및 호환성 결정 히스토리 |
+| **TS 전환 계획** | TypeScript 전환 계획서 | [docs/typescript-migration-plan.md](file:///d:/development/mydiary/docs/typescript-migration-plan.md) | 전면 Strict TS 전환(옵션 A) + 5개 단기 PR(방식 2) 로드맵 및 용량·시간 검토 |
 | **플랫폼 연동**| 크로스플랫폼 동기화 | [docs/cross-platform-sync.md](file:///d:/development/mydiary/docs/cross-platform-sync.md) | 모바일(`mydiary`) ↔ 데스크톱(`mydiary-desktop`) 간 양방향 동기화 표준 |
 | **배포** | 릴리즈 플레이북 | [docs/release-playbook.md](file:///d:/development/mydiary/docs/release-playbook.md) | 5개 파일 버전 동기화, 시맨틱 버저닝, GitHub Actions 자동 배포 파이프라인 |
 | **세션 인계** | 개발자 작업 로그 | [log/devlog.md](file:///d:/development/mydiary/log/devlog.md) | 다중 AI 모델 간 세션 단절 방지 및 작업 진행 상태 인계장 |

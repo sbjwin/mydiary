@@ -21,6 +21,7 @@ MyDiary 스마트폰 앱은 학생 성장 일지, 수업 평가, 주간 시간�
 | [docs/database-integrity.md](file:///d:/development/mydiary/docs/database-integrity.md) | AsyncStorage 스키마, 학생-일지 연쇄 삭제(Cascade Delete), 백업 JSON 호환 |
 | [docs/ui-design.md](file:///d:/development/mydiary/docs/ui-design.md) | `src/theme.js` 디자인 토큰, 색상 팔레트, Safe Area 및 터치 표준 |
 | [docs/decisions.md](file:///d:/development/mydiary/docs/decisions.md) | 주요 아키텍처 결정 기록 (ADR) 및 대안 분석 |
+| [docs/typescript-migration-plan.md](file:///d:/development/mydiary/docs/typescript-migration-plan.md) | TypeScript 전면 전환 용량·시간 검토 및 5개 단기 PR 로드맵 |
 | [docs/cross-platform-sync.md](file:///d:/development/mydiary/docs/cross-platform-sync.md) | 스마트폰(`mydiary`) ↔ 데스크톱(`mydiary-desktop`) 상호 동기화 규칙 |
 | [docs/release-playbook.md](file:///d:/development/mydiary/docs/release-playbook.md) | 시맨틱 버저닝, 버전 5개 파일 동기화 및 GitHub Actions 배포 절차 |
 
@@ -39,7 +40,7 @@ src/
 __tests__/          Jest 단위/통합 테스트 스위트 (27개 테스트)
 docs/               [공용 SSOT] 엔지니어링 지식 허브 & 하네스
 log/                [공용 세션 인계장] devlog.md
-scripts/            하네스 자동화 도구 (git-achievement.js, audit-project.js)
+scripts/            하네스 자동화 도구 (git-achievement.js, audit-project.js, ts-migration-harness.js)
 .agents/            [성백진 개발자 전용] 1:1 개인 하네스 및 6대 메타 스킬
 .coderabbit.yaml    [PR 코드 리뷰] AI 기반 자동 코드 리뷰 및 무결성 감사 하네스
 ```

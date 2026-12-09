@@ -25,16 +25,19 @@ const colors = {
   gray: '\x1b[90m',
 };
 
-const getAllFiles = (dir, ext = '.js') => {
+const DEFAULT_SOURCE_EXTS = ['.js', '.jsx', '.ts', '.tsx'];
+
+const getAllFiles = (dir, exts = DEFAULT_SOURCE_EXTS) => {
   if (!fs.existsSync(dir)) return [];
+  const extList = Array.isArray(exts) ? exts : [exts, '.jsx', '.ts', '.tsx'];
   let results = [];
   const list = fs.readdirSync(dir);
   list.forEach((file) => {
     const fullPath = path.join(dir, file);
     const stat = fs.statSync(fullPath);
     if (stat && stat.isDirectory()) {
-      results = results.concat(getAllFiles(fullPath, ext));
-    } else if (file.endsWith(ext) || file.endsWith('.jsx')) {
+      results = results.concat(getAllFiles(fullPath, extList));
+    } else if (extList.some((ext) => file.endsWith(ext))) {
       results.push(fullPath);
     }
   });
