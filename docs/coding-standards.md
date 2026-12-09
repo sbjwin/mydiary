@@ -1,7 +1,7 @@
 # 📐 MyDiary 모바일 코딩 표준 및 코드 작성 규약 (Coding Standards)
 
 > **문서 목적**: MyDiary 프로젝트에서 AI 에이전트 및 인간 기여자가 코드를 작성·수정할 때 준수해야 하는 공식 코딩 규칙입니다.  
-> **최종 갱신일**: 2026-10-21  
+> **최종 갱신일**: 2026-12-09  
 > **총괄 관리자**: 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)
 
 ---
@@ -36,8 +36,9 @@
 
 ---
 
-## 5. 언어 및 타입 정책 (순수 JS + @types)
+## 5. 언어 및 타입 정책 (TypeScript `strict: true`)
 
-* **순수 JavaScript 유지**: 본 프로젝트는 순수 JavaScript(React Native / JSX) 환경을 유지하며, 임의로 TypeScript(`.ts`/`.tsx`)로 전면 전환하지 않습니다.
-* **자동 완성 및 타입 힌트**: IDE 자동 완성과 타입 지원은 `devDependencies`의 `@types/*` 및 `tsconfig.json`을 기준으로 활용합니다.
-* **선택적 정적 타입 검증**: DB 동기화, HWPX 생성, 스토리지 처리 등 정밀한 데이터 무결성이 요구되는 핵심 모듈에 한하여 파일 상단 `// @ts-check` 및 JSDoc을 선택적으로 적용합니다.
+* **전면 TypeScript 적용**: `src/`, `App.tsx`, `__tests__/` 하위 모든 애플리케이션 및 테스트 코드는 TypeScript(`.ts`/`.tsx`)로 작성하며 `tsconfig.json`의 `strict: true`를 준수합니다.
+* **제로 번들 오버헤드 원칙 (`enum`/`namespace` 금지)**: 타입 선언은 컴파일 시 완전히 소거되는 `type`, `interface`, `as const`만 사용하며, 런타임 코드를 생성하는 `enum` 및 `namespace` 선언을 금지합니다.
+* **JavaScript 유지 범위**: Expo 엔트리(`index.js`), Jest 셋업(`jest.setup.js`), 개발/배포 스크립트(`scripts/*.js`), 루트 설정 파일은 JavaScript로 유지합니다.
+* **정적 타입 검증 의무**: 작업 완료 시 `npm run typecheck` 및 `npm run gate` 오류 0건을 필수로 통과해야 합니다.

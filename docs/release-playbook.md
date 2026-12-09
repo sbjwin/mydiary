@@ -1,7 +1,7 @@
 # 🚀 MyDiary 모바일 공식 릴리즈 플레이북 (Release Playbook)
 
 > **문서 목적**: MyDiary 스마트폰 앱의 시맨틱 버저닝, 버전 동기화 5개 파일, GitHub Actions CI/CD 기반 자동 릴리즈 파이프라인 표준을 규정합니다.  
-> **최종 갱신일**: 2026-12-06  
+> **최종 갱신일**: 2026-12-09  
 > **총괄 관리자**: 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)
 
 ---
@@ -20,7 +20,7 @@
 2. `app.json` -> `expo.version: "X.Y.Z"`, `expo.android.versionCode: N`, `expo.ios.buildNumber: "N"`
 3. `android/app/build.gradle` & `ios/mydiary.xcodeproj/project.pbxproj` -> Android `versionName`/`versionCode` 및 iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` 동기화
 4. `README.md` -> 타이틀 및 주요 버전 표기(`vX.Y.Z`) 동기화 (또는 `npm run sync-version` 실행)
-5. `src/screens/HelpScreen.js` -> 버전 표기 동적 연동 확인 및 신규 기능 가이드/FAQ 동기화
+5. `src/screens/HelpScreen.tsx` -> 버전 표기 동적 연동 확인 및 신규 기능 가이드/FAQ 동기화
 
 ---
 
@@ -34,7 +34,7 @@
 
 ## 4. GitHub Actions CI/CD 기반 자동 배포 워크플로우
 
-1. **품질 검증 통과**: `npm run gate` (린트 오류 0건, Jest 41개 테스트 통과, 프로젝트 감사 100점 확인)
+1. **품질 검증 통과**: `npm run gate` (`typecheck` 오류 0건, ESLint 오류 0건, Jest 43개 테스트 통과, 프로젝트 감사 100점 확인)
 2. **5개 파일 버전 동기화**: 위 2번 항목 동기화
 3. **한국어 커밋 및 푸시 (100% 한국어, 영문 prefix 금지)**:
    ```bash

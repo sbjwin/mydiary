@@ -9,6 +9,7 @@ export interface StudentTerm {
 }
 
 export interface DefaultSchedule {
+  id?: string;
   dayOfWeek: number;
   startTime: string;
   duration?: number;
@@ -28,18 +29,18 @@ export interface Student {
   default_schedules?: DefaultSchedule[];
   payment_type?: string;
   study_method?: string | null;
-  address?: string;
-  mobile_phone?: string;
+  address?: string | null;
+  mobile_phone?: string | null;
   mobilePhone?: string;
-  parent_mobile_phone?: string;
+  parent_mobile_phone?: string | null;
   parentMobilePhone?: string;
-  phone_number?: string;
+  phone_number?: string | null;
   phoneNumber?: string;
-  school_grade?: string;
-  resident_number?: string;
-  email?: string;
-  parent_name?: string;
-  notes?: string;
+  school_grade?: string | null;
+  resident_number?: string | null;
+  email?: string | null;
+  parent_name?: string | null;
+  notes?: string | null;
   memo?: string;
   [key: string]: unknown;
 }
@@ -56,6 +57,7 @@ export interface ClassRecord {
   memo?: string;
   created_at?: string;
   book_issue_date?: string;
+  studentName?: string;
   [key: string]: unknown;
 }
 
@@ -87,6 +89,8 @@ export interface CallItem {
   id: string;
   studentId?: string;
   studentName?: string;
+  name?: string;
+  content?: string;
   phone?: string;
   note?: string;
   completed?: boolean;

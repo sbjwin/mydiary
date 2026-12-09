@@ -28,10 +28,36 @@ import ConfirmModal from '../components/ConfirmModal';
 import CallManageModal from '../components/modals/CallManageModal';
 import WeeklyExportModal from '../components/modals/WeeklyExportModal';
 import ScheduleEditModal from '../components/modals/ScheduleEditModal';
+import type {
+  AppNavigationProp,
+  AppTheme,
+  CallItem,
+  ClassRecord,
+  ScheduleItem,
+  Student,
+  WeeklyPlan,
+} from '../types';
 
-const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
+type WeeklyViewMode = 'table' | 'timeline';
 
-const TIME_SLOTS = [
+interface TimeSlot {
+  label: string;
+  hour: number;
+  isLunch?: boolean;
+}
+
+interface ConfirmModalState {
+  visible: boolean;
+  title: string;
+  message: string;
+  confirmText: string;
+  isDestructive: boolean;
+  onConfirm: (() => void | Promise<void>) | null;
+}
+
+const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'] as const;
+
+const TIME_SLOTS: readonly TimeSlot[] = [
   { label: '오전', hour: 9 },
   { label: '10시', hour: 10 },
   { label: '11시', hour: 11 },
@@ -48,7 +74,7 @@ const TIME_SLOTS = [
 
 /**
  * 주간 시간표(전체 표 및 요일별 타임라인) 조회, 수업 일정 추가·편집, 전화관리 및 부가 업무를 수행하는 화면 컴포넌트
- * @returns {React.JSX.Element} 주간 시간표 화면 요소
+ * @returns 주간 시간표 화면 요소
  */
 export default function WeeklyPlanScreen() {
   const { theme } = useTheme();
@@ -59,9 +85,9 @@ export default function WeeklyPlanScreen() {
     [isTablet, screenWidth]
   );
   const styles = useMemo(() => createStyles(theme, dayColWidth), [theme, dayColWidth]);
-  const navigation = useNavigation();
+  const navigation = useNavigation<AppNavigationProp>();
   const isFocused = useIsFocused();
-  const [confirmState, setConfirmState] = useState({
+  const [confirmState, setConfirmState] = useState<ConfirmModalState>({
     visible: false,
     title: '',
     message: '',
@@ -72,14 +98,14 @@ export default function WeeklyPlanScreen() {
 
   // 현재 선택된 주의 월요일 날짜 (YYYY-MM-DD)
   const [currentMonday, setCurrentMonday] = useState(() => getMondayOfWeek(new Date()));
-  const [weeklyPlan, setWeeklyPlan] = useState(null);
-  const [students, setStudents] = useState([]);
-  const [pausedStudentIds, setPausedStudentIds] = useState(() => new Set());
-  const [pausedStudentNames, setPausedStudentNames] = useState(() => new Set());
+  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan | null>(null);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [pausedStudentIds, setPausedStudentIds] = useState<Set<string>>(() => new Set());
+  const [pausedStudentNames, setPausedStudentNames] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
 
   // 뷰 모드: 'table' (주간 전체 타임테이블) | 'timeline' (요일별 상세 타임라인)
-  const [viewMode, setViewMode] = useState('table');
+  const [viewMode, setViewMode] = useState<WeeklyViewMode>('table');
   const [selectedDayOffset, setSelectedDayOffset] = useState(() => {
     const d = new Date().getDay();
     return d === 0 ? 6 : d - 1;
@@ -92,7 +118,7 @@ export default function WeeklyPlanScreen() {
   // 모달 제어 상태
   const [pdfModalVisible, setPdfModalVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
-  const [selectedItem, setSelectedItem] = useState(null); // 편집 중인 수업 항목
+  const [selectedItem, setSelectedItem] = useState<ScheduleItem | null>(null); // 편집 중인 수업 항목
 
   // 수업 추가/편집 폼 상태
   const [formStudentId, setFormStudentId] = useState('');
@@ -104,7 +130,7 @@ export default function WeeklyPlanScreen() {
   const [formDayOfWeek, setFormDayOfWeek] = useState(1);
   const [formStartTime, setFormStartTime] = useState('10:00');
   const [formStatusNote, setFormStatusNote] = useState('');
-  const mainScrollRef = useRef(null);
+  const mainScrollRef = useRef<ScrollView | null>(null);
   const { isKeyboardVisible, keyboardHeight } = useKeyboardHeight();
 
   const mainScrollContentDynamicStyle = useMemo(() => [
@@ -115,7 +141,7 @@ export default function WeeklyPlanScreen() {
   ], [styles.mainScrollContent, isKeyboardVisible, keyboardHeight]);
 
   // 작성된 수업 일지 목록 (실시간 완료 매핑용)
-  const [allRecords, setAllRecords] = useState([]);
+  const [allRecords, setAllRecords] = useState<ClassRecord[]>([]);
 
   // 전화관리 추가 폼
   const [callModalVisible, setCallModalVisible] = useState(false);
@@ -188,12 +214,12 @@ export default function WeeklyPlanScreen() {
   }, [currentMonday]);
 
   // 특정 요일(1~7)의 날짜 구하기
-  const getDayDateString = (dayOfWeek) => {
+  const getDayDateString = (dayOfWeek: number): string => {
     return getDateFromMondayOffset(currentMonday, dayOfWeek - 1);
   };
 
   // 수업 추가/편집 모달 열기
-  const openAddModal = (dayOfWeek = 1, defaultHour = 10) => {
+  const openAddModal = (dayOfWeek = 1, defaultHour = 10): void => {
     const formattedHour = String(defaultHour).padStart(2, '0') + ':00';
     setSelectedItem(null);
     setFormStudentId('');
@@ -208,7 +234,7 @@ export default function WeeklyPlanScreen() {
     setEditModalVisible(true);
   };
 
-  const openEditModal = (item) => {
+  const openEditModal = (item: ScheduleItem): void => {
     setSelectedItem(item);
     setFormStudentId(item.studentId || '');
     setFormStudentName(item.studentName || '');
@@ -223,7 +249,7 @@ export default function WeeklyPlanScreen() {
   };
 
   // 학생 선택 시 기본 정보 자동 완성 (해당 요일의 정규 수업 일정 정보 연동)
-  const handleSelectStudent = (student) => {
+  const handleSelectStudent = (student: Student): void => {
     setFormStudentId(student.id);
     setFormStudentName(student.name || '');
     setFormPaymentType(student.payment_type || '지사입금');
@@ -265,7 +291,7 @@ export default function WeeklyPlanScreen() {
   };
 
   // 모달 내 요일 변경 핸들러 (학생이 이미 선택되어 있다면 해당 요일의 정규 수업 일정 정보 자동 연동)
-  const handleDaySelect = (newDay) => {
+  const handleDaySelect = (newDay: number): void => {
     setFormDayOfWeek(newDay);
     if (formStudentId) {
       const student = students.find((s) => s.id === formStudentId);
@@ -283,21 +309,37 @@ export default function WeeklyPlanScreen() {
 
   // 특정 수업에 매칭되는 실제 수업 일지 찾기 (완료 여부 판별)
   const getMatchedRecord = useCallback(
-    (item) => {
+    (item: ScheduleItem | null): ClassRecord | null => {
       if (!item) return null;
-      return allRecords.find(
-        (r) =>
-          r.class_date === item.date &&
-          ((item.studentId && r.student_id === item.studentId) ||
-            r.studentName === item.studentName)
+      return (
+        allRecords.find(
+          (r) =>
+            r.class_date === item.date &&
+            ((item.studentId && r.student_id === item.studentId) ||
+              r.studentName === item.studentName)
+        ) ?? null
       );
     },
     [allRecords]
   );
 
+  // 주간 계획 안전 병합 헬퍼
+  const buildUpdatedPlan = (patch: Partial<WeeklyPlan>): WeeklyPlan => ({
+    weekKey: currentMonday,
+    startDate: weeklyPlan?.startDate || currentMonday,
+    endDate: weeklyPlan?.endDate || getDateFromMondayOffset(currentMonday, 6),
+    mainNotes: weeklyPlan?.mainNotes || '',
+    prevAbsentNotes: weeklyPlan?.prevAbsentNotes || '',
+    specialNotes: weeklyPlan?.specialNotes || '',
+    scheduleItems: weeklyPlan?.scheduleItems || [],
+    callItems: weeklyPlan?.callItems || [],
+    ...weeklyPlan,
+    ...patch,
+  });
+
   // 수업 항목 저장 실행 헬퍼
-  const executeSaveScheduleItem = async (newItem) => {
-    let updatedItems = [];
+  const executeSaveScheduleItem = async (newItem: ScheduleItem): Promise<void> => {
+    let updatedItems: ScheduleItem[] = [];
     const currentItems = weeklyPlan?.scheduleItems || [];
 
     if (selectedItem) {
@@ -312,10 +354,7 @@ export default function WeeklyPlanScreen() {
       return (a.startTime || '00:00').localeCompare(b.startTime || '00:00');
     });
 
-    const updatedPlan = {
-      ...weeklyPlan,
-      scheduleItems: updatedItems,
-    };
+    const updatedPlan = buildUpdatedPlan({ scheduleItems: updatedItems });
 
     try {
       await Database.saveWeeklyPlan(currentMonday, updatedPlan);
@@ -337,7 +376,7 @@ export default function WeeklyPlanScreen() {
 
     const targetDate = getDayDateString(formDayOfWeek);
     const cleanStartTime = formStartTime.trim() || '10:00';
-    const newItem = {
+    const newItem: ScheduleItem = {
       id: selectedItem ? selectedItem.id : Date.now().toString(),
       studentId: formStudentId || null,
       studentName: formStudentName.trim(),
@@ -473,7 +512,7 @@ export default function WeeklyPlanScreen() {
   };
 
   // 수업 항목 삭제
-  const handleDeleteScheduleItem = async (itemId) => {
+  const handleDeleteScheduleItem = async (itemId: string): Promise<void> => {
     setConfirmState({
       visible: true,
       title: '수업 일정 삭제',
@@ -484,7 +523,7 @@ export default function WeeklyPlanScreen() {
         setConfirmState((prev) => ({ ...prev, visible: false }));
         const currentItems = weeklyPlan?.scheduleItems || [];
         const updatedItems = currentItems.filter((it) => it.id !== itemId);
-        const updatedPlan = { ...weeklyPlan, scheduleItems: updatedItems };
+        const updatedPlan = buildUpdatedPlan({ scheduleItems: updatedItems });
 
         try {
           await Database.saveWeeklyPlan(currentMonday, updatedPlan);
@@ -500,11 +539,11 @@ export default function WeeklyPlanScreen() {
   };
 
   // 하단 메모(주요사항, 전주결석, 특이사항) 저장
-  const handleSaveNotes = async (field, value) => {
-    const updatedPlan = {
-      ...weeklyPlan,
-      [field]: value,
-    };
+  const handleSaveNotes = async (
+    field: 'mainNotes' | 'prevAbsentNotes' | 'specialNotes',
+    value: string
+  ): Promise<void> => {
+    const updatedPlan = buildUpdatedPlan({ [field]: value });
     setWeeklyPlan(updatedPlan);
     try {
       await Database.saveWeeklyPlan(currentMonday, updatedPlan);
@@ -514,23 +553,20 @@ export default function WeeklyPlanScreen() {
   };
 
   // 전화 관리 항목 추가
-  const handleAddCallItem = async () => {
+  const handleAddCallItem = async (): Promise<void> => {
     if (!callName.trim()) {
       showToast('학생 이름을 입력해 주세요.', 'warning');
       return;
     }
 
-    const newCall = {
+    const newCall: CallItem = {
       id: Date.now().toString(),
       name: callName.trim(),
       content: callContent.trim(),
     };
 
     const currentCalls = weeklyPlan?.callItems || [];
-    const updatedPlan = {
-      ...weeklyPlan,
-      callItems: [...currentCalls, newCall],
-    };
+    const updatedPlan = buildUpdatedPlan({ callItems: [...currentCalls, newCall] });
 
     try {
       await Database.saveWeeklyPlan(currentMonday, updatedPlan);
@@ -546,10 +582,10 @@ export default function WeeklyPlanScreen() {
   };
 
   // 전화 관리 항목 삭제
-  const handleDeleteCallItem = async (callId) => {
+  const handleDeleteCallItem = async (callId: string): Promise<void> => {
     const currentCalls = weeklyPlan?.callItems || [];
     const updatedCalls = currentCalls.filter((c) => c.id !== callId);
-    const updatedPlan = { ...weeklyPlan, callItems: updatedCalls };
+    const updatedPlan = buildUpdatedPlan({ callItems: updatedCalls });
 
     try {
       await Database.saveWeeklyPlan(currentMonday, updatedPlan);
@@ -560,12 +596,12 @@ export default function WeeklyPlanScreen() {
   };
 
   // 수업 일지 바로 작성/수정으로 이동
-  const handleGoToClassRecord = (item) => {
+  const handleGoToClassRecord = (item: ScheduleItem): void => {
     setEditModalVisible(false);
     const matchedRec = getMatchedRecord(item);
     navigation.navigate('ClassRecord', {
-      studentId: item.studentId,
-      recordId: matchedRec ? matchedRec.id : null,
+      studentId: item.studentId || undefined,
+      recordId: matchedRec ? matchedRec.id : undefined,
       initialDate: item.date,
       initialTime: item.startTime,
       initialCourse: item.subject,
@@ -573,12 +609,12 @@ export default function WeeklyPlanScreen() {
   };
 
   // 전화 걸기 헬퍼 (다중 연락처 시 선택창 표시)
-  const handleMakeCall = (phoneStr) => {
+  const handleMakeCall = (phoneStr: string | undefined): void => {
     if (!phoneStr) return;
     const matches = phoneStr.match(/(?:\([^)]+\)\s*)?\d{2,3}-\d{3,4}-\d{4}/g);
     if (!matches || matches.length === 0) return;
 
-    const dialNumber = (raw) => {
+    const dialNumber = (raw: string): void => {
       const numMatch = raw.match(/\d{2,3}-\d{3,4}-\d{4}/);
       if (numMatch) {
         Linking.openURL(`tel:${numMatch[0]}`);
@@ -624,7 +660,7 @@ export default function WeeklyPlanScreen() {
   }, [weeklyPlan, activeScheduleItems]);
 
   // 특정 요일/시간 슬롯의 수업 찾기 (재원생만)
-  const getSlotItems = (dayOfWeek, hour) => {
+  const getSlotItems = (dayOfWeek: number, hour: number): ScheduleItem[] => {
     return activeScheduleItems.filter((it) => {
       if (Number(it.dayOfWeek) !== dayOfWeek) return false;
       const rawHour = (it.startTime || '').match(/\d{1,2}/);
@@ -1235,7 +1271,7 @@ export default function WeeklyPlanScreen() {
   );
 }
 
-const createStyles = (theme, dayColWidth = 76) => StyleSheet.create({
+const createStyles = (theme: AppTheme, dayColWidth = 76) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,

@@ -47,7 +47,7 @@ const LAST_BACKUP_KEY = '@mydiary:last_backup';
  */
 export const normalizeStudent = (
   student: Partial<Student> & { id?: string; name?: string },
-  allRecords: ClassRecord[] = []
+  allRecords: Array<Partial<ClassRecord>> = []
 ): Student => {
   if (!student || typeof student !== 'object') return student as Student;
 
@@ -71,8 +71,8 @@ export const normalizeStudent = (
   if (Array.isArray(allRecords) && allRecords.length > 0) {
     const studentRecords = allRecords.filter((r) => r.student_id === student.id && r.class_date);
     if (studentRecords.length > 0) {
-      studentRecords.sort((a, b) => a.class_date.localeCompare(b.class_date));
-      inferredStartDate = studentRecords[0].class_date;
+      studentRecords.sort((a, b) => String(a.class_date).localeCompare(String(b.class_date)));
+      inferredStartDate = studentRecords[0].class_date || null;
     }
   }
 
@@ -769,7 +769,7 @@ export const Database = {
   },
 
   // 특정 주차 계획 전체 저장
-  saveWeeklyPlan: async (weekKey: string, planData: WeeklyPlan): Promise<WeeklyPlan> => {
+  saveWeeklyPlan: async (weekKey: string, planData: Partial<WeeklyPlan>): Promise<WeeklyPlan> => {
     try {
       const plansMap = await Database.getAllWeeklyPlansMap();
       const normalizedScheduleItems = Array.isArray(planData.scheduleItems)
@@ -780,6 +780,12 @@ export const Database = {
         : [];
 
       plansMap[weekKey] = {
+        startDate: planData.startDate || '',
+        endDate: planData.endDate || '',
+        mainNotes: planData.mainNotes || '',
+        prevAbsentNotes: planData.prevAbsentNotes || '',
+        specialNotes: planData.specialNotes || '',
+        callItems: Array.isArray(planData.callItems) ? planData.callItems : [],
         ...planData,
         scheduleItems: normalizedScheduleItems,
         weekKey,

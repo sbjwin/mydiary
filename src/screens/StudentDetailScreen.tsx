@@ -11,8 +11,8 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { Calendar } from 'react-native-calendars';
+import { useNavigation, useRoute, type NavigationAction, type RouteProp } from '@react-navigation/native';
+import { Calendar, type DateData } from 'react-native-calendars';
 import { Database } from '../database/Database';
 import { printStudentProfile, shareStudentProfile } from '../services/PrintService';
 import { Feather } from '@expo/vector-icons';
@@ -25,31 +25,40 @@ import StudentStatusModal from '../components/modals/StudentStatusModal';
 import TimePickerModal from '../components/modals/TimePickerModal';
 import RecordPrintModal from '../components/modals/RecordPrintModal';
 import ConfirmModal from '../components/ConfirmModal';
+import type {
+  AppNavigationProp,
+  AppTheme,
+  DefaultSchedule,
+  RootStackParamList,
+  Student,
+  StudentStatus,
+  StudentTerm,
+} from '../types';
 
 /**
  * 학생 개인 프로필, 수강 상태(재원/휴회), 정규 수업 일정 및 특이사항을 등록·수정하는 화면 컴포넌트
- * @returns {React.JSX.Element} 학생 상세 정보 화면 요소
+ * @returns 학생 상세 정보 화면 요소
  */
 export default function StudentDetailScreen() {
   const { theme } = useTheme();
   const { showToast } = useToast();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
-  const route = useRoute();
-  const { studentId } = route.params || {};
-  const initialSnapshotRef = useRef(null);
+  const navigation = useNavigation<AppNavigationProp>();
+  const route = useRoute<RouteProp<RootStackParamList, 'StudentDetail'>>();
+  const { studentId } = route.params ?? {};
+  const initialSnapshotRef = useRef<string | null>(null);
   const isSavedRef = useRef(false);
   const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
-  const [pendingRemoveAction, setPendingRemoveAction] = useState(null);
+  const [pendingRemoveAction, setPendingRemoveAction] = useState<NavigationAction | null>(null);
 
   const isEditMode = !!studentId;
 
   // 수강 상태 및 차수 관련 상태
-  const [status, setStatus] = useState('active'); // 'active' | 'paused'
+  const [status, setStatus] = useState<StudentStatus>('active'); // 'active' | 'paused'
   const [firstEnrolledDate, setFirstEnrolledDate] = useState(getTodayFormatted());
-  const [terms, setTerms] = useState([]);
+  const [terms, setTerms] = useState<StudentTerm[]>([]);
   const [currentTermNumber, setCurrentTermNumber] = useState(1);
 
   // 휴회/재수강 모달 제어 상태
@@ -76,7 +85,7 @@ export default function StudentDetailScreen() {
   const [parentMobilePhone, setParentMobilePhone] = useState('');
 
   // 정규 기본 수업 일정 상태 (배열: [{ id, dayOfWeek: 1~7, startTime: '10:00', duration: 60, subject: '' }])
-  const [defaultSchedules, setDefaultSchedules] = useState([]);
+  const [defaultSchedules, setDefaultSchedules] = useState<DefaultSchedule[]>([]);
 
   // 기타 데이터 상태
   const [notes, setNotes] = useState('');
@@ -85,9 +94,9 @@ export default function StudentDetailScreen() {
   const [printModalVisible, setPrintModalVisible] = useState(false);
 
   // 입회일 달력 및 정규 수업 시간 피커 상태
-  const scrollRef = useRef(null);
+  const scrollRef = useRef<ScrollView | null>(null);
   const [showEnrolledDatePicker, setShowEnrolledDatePicker] = useState(false);
-  const [activeScheduleIdForTime, setActiveScheduleIdForTime] = useState(null);
+  const [activeScheduleIdForTime, setActiveScheduleIdForTime] = useState<string | null>(null);
   const { isKeyboardVisible, keyboardHeight } = useKeyboardHeight();
 
   const scrollContentDynamicStyle = useMemo(() => [
@@ -149,7 +158,7 @@ export default function StudentDetailScreen() {
   }, [activeScheduleIdForTime, defaultSchedules]);
 
   // 현재 입력 상태 기반 학생 객체
-  const getCurrentStudentData = () => ({
+  const getCurrentStudentData = (): Partial<Student> => ({
     name: name.trim(),
     school_grade: schoolGrade.trim() || null,
     resident_number: residentNumber.trim() || null,
@@ -189,7 +198,7 @@ export default function StudentDetailScreen() {
   }, [navigation, isEditMode, theme.colors.primary, styles.headerRightBtn]);
 
   // 입력 자동 포맷팅 핸들러
-  const formatPhoneNumber = (text) => {
+  const formatPhoneNumber = (text: string): string => {
     const cleaned = text.replace(/[^0-9]/g, '');
     if (cleaned.startsWith('02')) {
       if (cleaned.length <= 2) return cleaned;
@@ -202,7 +211,7 @@ export default function StudentDetailScreen() {
     return cleaned.replace(/(\d{3})(\d{4})(\d{1,4})/, '$1-$2-$3');
   };
 
-  const handleResidentNumberChange = (text) => {
+  const handleResidentNumberChange = (text: string): void => {
     const cleaned = text.replace(/[^0-9]/g, '');
     let formatted = cleaned;
     if (cleaned.length > 6) {
@@ -213,7 +222,7 @@ export default function StudentDetailScreen() {
 
   // 기존 데이터 불러오기
   useEffect(() => {
-    if (isEditMode) {
+    if (isEditMode && studentId) {
       const fetchStudent = async () => {
         try {
           const student = await Database.getStudentById(studentId);
@@ -279,8 +288,8 @@ export default function StudentDetailScreen() {
   }, [studentId, isEditMode, showToast]);
 
   // 기본 수업 일정 추가/삭제 헬퍼
-  const handleAddDefaultSchedule = () => {
-    const newSchedule = {
+  const handleAddDefaultSchedule = (): void => {
+    const newSchedule: DefaultSchedule = {
       id: Date.now().toString(),
       dayOfWeek: 1, // 월요일 기본
       startTime: '10:00',
@@ -290,11 +299,15 @@ export default function StudentDetailScreen() {
     setDefaultSchedules([...defaultSchedules, newSchedule]);
   };
 
-  const handleRemoveDefaultSchedule = (id) => {
+  const handleRemoveDefaultSchedule = (id: string | undefined): void => {
     setDefaultSchedules(defaultSchedules.filter((s) => s.id !== id));
   };
 
-  const handleUpdateDefaultSchedule = (id, field, value) => {
+  const handleUpdateDefaultSchedule = <K extends keyof DefaultSchedule>(
+    id: string | undefined,
+    field: K,
+    value: DefaultSchedule[K]
+  ): void => {
     setDefaultSchedules(
       defaultSchedules.map((s) => (s.id === id ? { ...s, [field]: value } : s))
     );
@@ -378,7 +391,7 @@ export default function StudentDetailScreen() {
       return;
     }
 
-    const studentData = {
+    const studentData: Omit<Student, 'id'> = {
       name: name.trim(),
       school_grade: schoolGrade.trim() || null,
       resident_number: residentNumber.trim() || null,
@@ -409,7 +422,7 @@ export default function StudentDetailScreen() {
     };
 
     try {
-      if (isEditMode) {
+      if (isEditMode && studentId) {
         await Database.updateStudent(studentId, studentData);
         isSavedRef.current = true;
         showToast('학생 정보가 수정되었습니다.', 'success');
@@ -427,12 +440,13 @@ export default function StudentDetailScreen() {
   };
 
   // 삭제 처리
-  const handleDelete = () => {
+  const handleDelete = (): void => {
     setDeleteConfirmVisible(true);
   };
 
-  const executeDelete = async () => {
+  const executeDelete = async (): Promise<void> => {
     setDeleteConfirmVisible(false);
+    if (!studentId) return;
     try {
       await Database.deleteStudent(studentId);
       isSavedRef.current = true;
@@ -559,7 +573,7 @@ export default function StudentDetailScreen() {
                     key={theme.isDark ? 'dark' : 'light'}
                     current={firstEnrolledDate || undefined}
                     markedDates={firstEnrolledDate ? { [firstEnrolledDate]: { selected: true } } : undefined}
-                    onDayPress={(day) => {
+                    onDayPress={(day: DateData) => {
                       setFirstEnrolledDate(day.dateString);
                       setShowEnrolledDatePicker(false);
                     }}
@@ -841,7 +855,7 @@ export default function StudentDetailScreen() {
                         style={styles.schedTimeSelectorBtn}
                         onPress={() => {
                           Keyboard.dismiss();
-                          setActiveScheduleIdForTime(sched.id);
+                          setActiveScheduleIdForTime(sched.id ?? null);
                         }}
                       >
                         <View style={styles.schedTimeLeft}>
@@ -920,7 +934,7 @@ export default function StudentDetailScreen() {
                 style={styles.saveButton}
                 onPress={handleSave}
               >
-                <Feather name="save" size={18} color={theme.colors.onPrimary} style={styles.saveBtnIcon} />
+                <Feather name="save" size={18} color={theme.colors.onPrimary} />
                 <Text style={styles.saveButtonText}>저장하기</Text>
               </TouchableOpacity>
 
@@ -929,7 +943,7 @@ export default function StudentDetailScreen() {
                   style={styles.deleteButton}
                   onPress={handleDelete}
                 >
-                  <Feather name="trash-2" size={16} color={theme.colors.error} style={styles.deleteBtnIcon} />
+                  <Feather name="trash-2" size={16} color={theme.colors.error} />
                   <Text style={styles.deleteButtonText}>학생 정보 삭제</Text>
                 </TouchableOpacity>
               )}
@@ -1030,7 +1044,7 @@ export default function StudentDetailScreen() {
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,
@@ -1197,7 +1211,7 @@ const createStyles = (theme) => StyleSheet.create({
     borderRadius: theme.roundness,
     backgroundColor: theme.colors.secondaryContainer,
     borderWidth: 1,
-    borderColor: theme.colors.outlineVariant || theme.colors.outline,
+    borderColor: theme.colors.outline,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,

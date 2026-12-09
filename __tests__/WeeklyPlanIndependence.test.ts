@@ -1,5 +1,6 @@
 import { Database } from '../src/database/Database';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Student } from '../src/types';
 
 describe('주간시간표(WeeklyPlan) 주차별 독립성 및 복사/불러오기 단위 테스트', () => {
   beforeEach(async () => {
@@ -49,26 +50,28 @@ describe('주간시간표(WeeklyPlan) 주차별 독립성 및 복사/불러오�
     const copiedPlan = await Database.copyWeeklyPlan(sourceWeekKey, targetWeekKey);
 
     expect(copiedPlan).not.toBeNull();
-    expect(copiedPlan.weekKey).toBe(targetWeekKey);
-    expect(copiedPlan.scheduleItems).toHaveLength(2);
+    expect(copiedPlan!.weekKey).toBe(targetWeekKey);
+    expect(copiedPlan!.scheduleItems).toHaveLength(2);
 
     // 날짜가 대상 주차의 해당 요일 날짜로 변환되었는지 검증
-    const item1 = copiedPlan.scheduleItems.find((it) => it.studentName === '이몽룡');
-    expect(item1.date).toBe('2026-09-21'); // 월요일
-    expect(item1.startTime).toBe('14:00');
-    expect(item1.id).not.toBe('item-1'); // 새 UUID
+    const item1 = copiedPlan!.scheduleItems.find((it) => it.studentName === '이몽룡');
+    expect(item1).toBeDefined();
+    expect(item1!.date).toBe('2026-09-21'); // 월요일
+    expect(item1!.startTime).toBe('14:00');
+    expect(item1!.id).not.toBe('item-1'); // 새 UUID
 
-    const item2 = copiedPlan.scheduleItems.find((it) => it.studentName === '성춘향');
-    expect(item2.date).toBe('2026-09-23'); // 수요일
-    expect(item2.startTime).toBe('16:00');
-    expect(item2.id).not.toBe('item-2');
+    const item2 = copiedPlan!.scheduleItems.find((it) => it.studentName === '성춘향');
+    expect(item2).toBeDefined();
+    expect(item2!.date).toBe('2026-09-23'); // 수요일
+    expect(item2!.startTime).toBe('16:00');
+    expect(item2!.id).not.toBe('item-2');
   });
 
   test('3. loadWeeklyPlanFromStudentDefaults는 학생의 중복된 default_schedules를 1건으로 정제하여 로드해야 한다', async () => {
     const weekKey = '2026-09-21';
 
     // 학생에 중복된 default_schedules가 누적되어 있는 상황 가정
-    const studentWithDupes = {
+    const studentWithDupes: Partial<Student> = {
       id: 'stud-dupe-1',
       name: '홍길동',
       status: 'active',
