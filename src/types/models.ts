@@ -1,0 +1,131 @@
+export type StudentStatus = 'active' | 'paused';
+
+export interface StudentTerm {
+  term_number: number;
+  start_date: string;
+  end_date: string | null;
+  status: StudentStatus;
+  reason?: string;
+}
+
+export interface DefaultSchedule {
+  dayOfWeek: number;
+  startTime: string;
+  duration?: number;
+  subject?: string;
+}
+
+export interface Student {
+  id: string;
+  name: string;
+  created_at?: string;
+  status: StudentStatus;
+  first_enrolled_date: string;
+  start_date?: string;
+  current_term_number: number;
+  terms: StudentTerm[];
+  status_reason?: string;
+  default_schedules?: DefaultSchedule[];
+  payment_type?: string;
+  study_method?: string | null;
+  address?: string;
+  mobile_phone?: string;
+  mobilePhone?: string;
+  parent_mobile_phone?: string;
+  parentMobilePhone?: string;
+  phone_number?: string;
+  phoneNumber?: string;
+  memo?: string;
+  [key: string]: unknown;
+}
+
+export interface ClassRecord {
+  id: string;
+  student_id: string;
+  class_date: string;
+  class_time?: string;
+  course?: string;
+  content?: string;
+  evaluation?: string;
+  homework?: string;
+  memo?: string;
+  created_at?: string;
+  book_issue_date?: string;
+  [key: string]: unknown;
+}
+
+export type ClassRecordWithStudent = ClassRecord & {
+  studentName: string;
+  studyMethod: string | null;
+};
+
+export interface ScheduleItem {
+  id: string;
+  studentId?: string | null;
+  studentName: string;
+  paymentType?: string;
+  subject?: string;
+  address?: string;
+  phoneInfo?: string;
+  dayOfWeek: number;
+  date: string;
+  startTime?: string;
+  duration?: number;
+  statusTag?: string;
+  statusNote?: string;
+  isDefault?: boolean;
+  isRecurring?: boolean;
+  [key: string]: unknown;
+}
+
+export interface CallItem {
+  id: string;
+  studentId?: string;
+  studentName?: string;
+  phone?: string;
+  note?: string;
+  completed?: boolean;
+  date?: string;
+  [key: string]: unknown;
+}
+
+export interface WeeklyPlan {
+  weekKey: string;
+  startDate: string;
+  endDate: string;
+  mainNotes: string;
+  prevAbsentNotes: string;
+  specialNotes: string;
+  scheduleItems: ScheduleItem[];
+  callItems: CallItem[];
+  updatedAt?: string;
+}
+
+export type WeeklyPlanMap = Record<string, WeeklyPlan>;
+
+export type DailyScheduleStatus = 'completed' | 'planned' | 'completed_extra';
+
+export interface DailyScheduleEntry {
+  id: string;
+  planItem: ScheduleItem | null;
+  record: ClassRecordWithStudent | null;
+  studentId?: string | null;
+  studentName: string;
+  classTime?: string;
+  course?: string;
+  status: DailyScheduleStatus;
+  statusNote?: string;
+  paymentType?: string;
+  address?: string;
+  phoneInfo?: string;
+  isRecurring: boolean;
+}
+
+export interface BackupPayload {
+  students: Student[];
+  records: ClassRecord[];
+  weeklyPlans: WeeklyPlanMap;
+  timestamp: string;
+  schemaVersion?: number;
+  checksum?: string;
+}

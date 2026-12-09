@@ -1,7 +1,10 @@
 {
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
+    "strict": true,
+    "incremental": true,
+    "tsBuildInfoFile": ".expo/types/tsconfig.tsbuildinfo",
     "types": ["jest"]
   },
-  "extends": "expo/tsconfig.base",
   "exclude": ["node_modules", ".expo", "android", "android-sdk", "ios"]
 }

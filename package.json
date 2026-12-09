@@ -16,8 +16,8 @@
     "ts:status": "node scripts/ts-migration-harness.js status",
     "ts:check": "node scripts/ts-migration-harness.js check",
     "ts:start": "node scripts/ts-migration-harness.js start",
-    "gate": "npm run lint && npm test && npm run audit",
-    "gate:quick": "npm run lint && npm run audit",
+    "gate": "npm run typecheck && npm run lint && npm test && npm run audit",
+    "gate:quick": "npm run typecheck && npm run lint && npm run audit",
     "git:pr": "node scripts/git-achievement.js pr",
     "git:commit": "node scripts/git-achievement.js direct"
   },

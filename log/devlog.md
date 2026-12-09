@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-09: TypeScript 단계적 전환 PR 1 (`feat/ts-phase0-1-foundation`) 완료 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **Phase 0 (타입 기반 및 게이트 통합)**:
+    * [tsconfig.json](../tsconfig.json): `"strict": true`, `"incremental": true`, `tsBuildInfoFile` 활성화
+    * [package.json](../package.json): `gate` / `gate:quick` 스크립트에 `npm run typecheck` 선행 통합
+    * 중앙 타입 정의 4종 신설 (`enum`/`namespace` 미사용): [models.ts](../src/types/models.ts), [navigation.ts](../src/types/navigation.ts), [theme.ts](../src/types/theme.ts), [index.ts](../src/types/index.ts)
+  * **Phase 1 (기반 모듈 7개 `git mv` 전환 및 엄격 타입 적용)**:
+    * 유틸 3종: [dateUtils.ts](../src/utils/dateUtils.ts), [stringUtils.ts](../src/utils/stringUtils.ts), [haptics.ts](../src/utils/haptics.ts)
+    * 훅 2종: [useKeyboardHeight.ts](../src/hooks/useKeyboardHeight.ts), [useResponsiveLayout.ts](../src/hooks/useResponsiveLayout.ts)
+    * 테마 & 컨텍스트 2종: [theme.ts](../src/theme.ts), [ThemeContext.tsx](../src/context/ThemeContext.tsx)
+* **검증 결과**:
+  * `npm run ts:check -- pr1 --strict-files`: 통과 (중복 0건, 금지 문법 0건, `tsc --noEmit` 0 errors)
+  * `npm run ts:status`: PR 1 완료 (`7 / 42 파일`, 16.7%)
+  * `npm run gate`: 통과 (`typecheck` 0 errors + ESLint 0건 + Jest 8스위트/43테스트 통과 + 감사 100점)
+* **미해결 과제 (Still open / Next)**:
+  * PR 1 머지 후 다음 세션에서 **PR 2 (`feat/ts-phase2-core`)** 진행 (`Database.ts` + 4대 핵심 서비스).
+
+---
+
 ## 2026-12-06: v2.7.1 공식 패치 릴리즈 버전 동기화 및 Android·iOS 동시 태그 배포 (by Antigravity)
 
 * **반영 내역 (What landed)**:
