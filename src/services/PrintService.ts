@@ -2,11 +2,12 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { escapeHtml, formatDisplayTime, formatPhoneInfo } from '../utils/stringUtils';
+import type { ClassRecord, ScheduleItem, Student, WeeklyPlan } from '../types/models';
 
 const TEACHER_NAME = '성백진';
 
 // 오늘 날짜 포맷팅 (YYYY. MM. DD)
-const getFormattedToday = () => {
+const getFormattedToday = (): string => {
   const d = new Date();
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -15,7 +16,7 @@ const getFormattedToday = () => {
 };
 
 // 공통 인쇄용 CSS 스타일
-const getCommonStyle = () => `
+const getCommonStyle = (): string => `
   @page {
     size: A4;
     margin: 15mm 15mm 15mm 15mm;
@@ -165,7 +166,7 @@ const getCommonStyle = () => `
 /**
  * 1. 학생 정보 카드 HTML 생성
  */
-export const generateStudentProfileHtml = (student) => {
+export const generateStudentProfileHtml = (student?: Partial<Student> | null): string => {
   const today = getFormattedToday();
   const name = escapeHtml(student?.name || '무명');
   const schoolGrade = escapeHtml(student?.school_grade || '-');
@@ -317,7 +318,11 @@ export const generateStudentProfileHtml = (student) => {
 /**
  * 2. 수업일지 보고서 HTML 생성
  */
-export const generateClassRecordsHtml = (student, records = [], periodTitle = '전체 기간') => {
+export const generateClassRecordsHtml = (
+  student?: Partial<Student> | null,
+  records: ClassRecord[] = [],
+  periodTitle = '전체 기간'
+): string => {
   const name = escapeHtml(student?.name || '학생');
   const schoolGrade = student?.school_grade ? `(${escapeHtml(student.school_grade)})` : '';
   const safePeriodTitle = escapeHtml(periodTitle);
@@ -403,7 +408,7 @@ export const generateClassRecordsHtml = (student, records = [], periodTitle = '�
 /**
  * 학생 정보 인쇄 실행
  */
-export const printStudentProfile = async (student) => {
+export const printStudentProfile = async (student?: Partial<Student> | null): Promise<void> => {
   try {
     const html = generateStudentProfileHtml(student);
     await Print.printAsync({ html });
@@ -416,7 +421,7 @@ export const printStudentProfile = async (student) => {
 /**
  * 학생 정보 PDF 공유 (카톡/메시지 등)
  */
-export const shareStudentProfile = async (student) => {
+export const shareStudentProfile = async (student?: Partial<Student> | null): Promise<void> => {
   try {
     const isAvailable = await Sharing.isAvailableAsync();
     if (!isAvailable) {
@@ -440,7 +445,11 @@ export const shareStudentProfile = async (student) => {
 /**
  * 수업 일지 보고서 인쇄 실행
  */
-export const printClassRecords = async (student, records, periodTitle = '전체 기간') => {
+export const printClassRecords = async (
+  student?: Partial<Student> | null,
+  records: ClassRecord[] = [],
+  periodTitle = '전체 기간'
+): Promise<void> => {
   try {
     const html = generateClassRecordsHtml(student, records, periodTitle);
     await Print.printAsync({ html });
@@ -453,7 +462,11 @@ export const printClassRecords = async (student, records, periodTitle = '전체 
 /**
  * 수업 일지 보고서 PDF 공유 (카톡/메시지 등)
  */
-export const shareClassRecords = async (student, records, periodTitle = '전체 기간') => {
+export const shareClassRecords = async (
+  student?: Partial<Student> | null,
+  records: ClassRecord[] = [],
+  periodTitle = '전체 기간'
+): Promise<void> => {
   try {
     const isAvailable = await Sharing.isAvailableAsync();
     if (!isAvailable) {
@@ -477,13 +490,13 @@ export const shareClassRecords = async (student, records, periodTitle = '전체 
 /**
  * 3. 주간 업무 보고서 (시간표 & 기타 업무) HTML 생성
  */
-export const generateWeeklyReportHtml = (weeklyPlan) => {
+export const generateWeeklyReportHtml = (weeklyPlan?: Partial<WeeklyPlan> | null): string => {
   const startDate = weeklyPlan?.startDate || '2026-08-17';
   const [year, month, day] = startDate.split('-').map(Number);
   const title = `${year}년 ${month}월 ${day}일 주간의 ${TEACHER_NAME} 업무 보고서`;
 
   // 날짜 계산 (월:0 ~ 일:6)
-  const getDayHeader = (offset, label) => {
+  const getDayHeader = (offset: number, label: string): string => {
     const d = new Date(year, month - 1, day + offset);
     return `${label}(${d.getMonth() + 1}/${d.getDate()})`;
   };
@@ -499,10 +512,10 @@ export const generateWeeklyReportHtml = (weeklyPlan) => {
 
   const sundayHeader = getDayHeader(6, '일요일 시간표');
 
-  const scheduleItems = weeklyPlan?.scheduleItems || [];
+  const scheduleItems: ScheduleItem[] = weeklyPlan?.scheduleItems || [];
 
   // 시간대 목록 (10시, 11시, 12시[점심], 13시, 14시, 15시, 16시, 17시, 18시, 19시, 20시)
-  const timeSlots = [
+  const timeSlots: Array<{ label: string; hour: number; isLunch?: boolean }> = [
     { label: '오전', hour: 9 },
     { label: '10시', hour: 10 },
     { label: '11시', hour: 11 },
@@ -518,7 +531,7 @@ export const generateWeeklyReportHtml = (weeklyPlan) => {
   ];
 
   // 특정 요일(1~6)과 특정 시간에 해당하는 수업 찾기
-  const getItemsForSlot = (dayOfWeek, hour) => {
+  const getItemsForSlot = (dayOfWeek: number, hour: number): ScheduleItem[] => {
     return scheduleItems.filter((item) => {
       if (Number(item.dayOfWeek) !== dayOfWeek) return false;
       const rawHour = (item.startTime || '').match(/\d{1,2}/);
@@ -531,7 +544,7 @@ export const generateWeeklyReportHtml = (weeklyPlan) => {
   };
 
   // 셀 내부 수업 카드 HTML 렌더링
-  const renderCellCard = (item) => {
+  const renderCellCard = (item: ScheduleItem): string => {
     const studentName = escapeHtml(item.studentName || '');
     const subject = escapeHtml(item.subject || '');
     const address = escapeHtml(item.address || '');
@@ -584,7 +597,7 @@ export const generateWeeklyReportHtml = (weeklyPlan) => {
     .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
 
   // 시간 슬롯 라벨 포맷 함수 (예: 10:00 -> 10시, 13:00 -> 1시)
-  const getSlotLabel = (timeStr) => {
+  const getSlotLabel = (timeStr?: string): string => {
     if (!timeStr) return '';
     const h = parseInt(timeStr.split(':')[0], 10);
     if (isNaN(h)) return timeStr;
@@ -595,7 +608,7 @@ export const generateWeeklyReportHtml = (weeklyPlan) => {
   };
 
   // 일요일 시간 슬롯별 그룹화
-  const groupedSunday = [];
+  const groupedSunday: Array<{ label: string; items: ScheduleItem[] }> = [];
   sundayItems.forEach((item) => {
     const slotLabel = getSlotLabel(item.startTime);
     const existing = groupedSunday.find((g) => g.label === slotLabel);
@@ -901,7 +914,7 @@ export const generateWeeklyReportHtml = (weeklyPlan) => {
 /**
  * 주간 업무 보고서 인쇄 실행
  */
-export const printWeeklyReport = async (weeklyPlan) => {
+export const printWeeklyReport = async (weeklyPlan?: Partial<WeeklyPlan> | null): Promise<void> => {
   try {
     const html = generateWeeklyReportHtml(weeklyPlan);
     await Print.printAsync({ html });
@@ -914,7 +927,7 @@ export const printWeeklyReport = async (weeklyPlan) => {
 /**
  * 주간 업무 보고서 PDF 파일 공유 (카톡/메일 등)
  */
-export const shareWeeklyReport = async (weeklyPlan) => {
+export const shareWeeklyReport = async (weeklyPlan?: Partial<WeeklyPlan> | null): Promise<void> => {
   try {
     const isAvailable = await Sharing.isAvailableAsync();
     if (!isAvailable) {

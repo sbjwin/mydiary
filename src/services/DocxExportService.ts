@@ -4,14 +4,82 @@ import * as FileSystemNext from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { formatPhoneInfo, escapeXml } from '../utils/stringUtils';
+import type { ScheduleItem, WeeklyPlan } from '../types/models';
 
 // 개발자 정보 지침 준수: Sung Baekjin (성백진)
 const TEACHER_NAME = '성백진';
 
+interface DocxRunOptions {
+  text?: string;
+  bold?: boolean;
+  size?: number;
+  color?: string;
+  italic?: boolean;
+  strike?: boolean;
+  spacing?: number | null;
+}
+
+interface DocxParagraphOptions {
+  align?: string;
+  spacingAfter?: number;
+  spacingBefore?: number;
+  line?: number;
+  lineRule?: string;
+  firstLine?: number | null;
+}
+
+interface DocxBorder {
+  val?: string;
+  sz?: number;
+  color?: string;
+}
+
+interface DocxMargins {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+interface DocxCellOptions {
+  paragraphs?: string | string[];
+  width?: number;
+  fill?: string | null;
+  gridSpan?: number;
+  vAlign?: string;
+  vMerge?: 'restart' | 'continue' | null;
+  borderTop?: DocxBorder;
+  borderBottom?: DocxBorder;
+  borderLeft?: DocxBorder;
+  borderRight?: DocxBorder;
+  margins?: DocxMargins;
+}
+
+interface DocxRowOptions {
+  isHeader?: boolean;
+  height?: number | null;
+}
+
+const getZipFolder = (parent: JSZip, name: string): JSZip => {
+  const folder = parent.folder(name);
+  if (!folder) {
+    throw new Error(`ZIP 폴더를 생성할 수 없습니다: ${name}`);
+  }
+  return folder;
+};
+
 /**
  * 텍스트 런(Run) 생성 헬퍼
  */
-const createRun = ({ text, bold = false, size = 14, color = '0F172A', italic = false, strike = false, spacing = null }) => {
+const createRun = ({
+  text,
+  bold = false,
+  size = 14,
+  color = '0F172A',
+  italic = false,
+  strike = false,
+  spacing = null,
+}: DocxRunOptions): string => {
   if (!text) return '';
   return `
     <w:r>
@@ -33,7 +101,10 @@ const createRun = ({ text, bold = false, size = 14, color = '0F172A', italic = f
 /**
  * 문단(Paragraph) 생성 헬퍼
  */
-const createParagraph = (runs = [], { align = 'left', spacingAfter = 0, spacingBefore = 0, line = 140, lineRule = 'exact', firstLine = null } = {}) => {
+const createParagraph = (
+  runs: string | string[] = [],
+  { align = 'left', spacingAfter = 0, spacingBefore = 0, line = 140, lineRule = 'exact', firstLine = null }: DocxParagraphOptions = {}
+): string => {
   const runContent = Array.isArray(runs) ? runs.join('') : runs;
   return `
     <w:p>
@@ -64,7 +135,7 @@ const createCell = ({
   borderLeft = { val: 'single', sz: 3, color: '000000' },
   borderRight = { val: 'single', sz: 3, color: '000000' },
   margins = { top: 56, left: 56, bottom: 56, right: 56 },
-}) => {
+}: DocxCellOptions): string => {
   const content = Array.isArray(paragraphs) ? paragraphs.join('') : paragraphs;
   return `
     <w:tc>
@@ -95,7 +166,7 @@ const createCell = ({
 /**
  * 테이블 행(Row) 생성 헬퍼
  */
-const createRow = (cells = [], { isHeader = false, height = null } = {}) => {
+const createRow = (cells: string[] = [], { isHeader = false, height = null }: DocxRowOptions = {}): string => {
   return `
     <w:tr>
       <w:trPr>
@@ -111,20 +182,20 @@ const createRow = (cells = [], { isHeader = false, height = null } = {}) => {
  * docs-template.docx 양식과 100% 동일한 XML 구조 생성
  * (A4 1장 최적화, 19개 행 통합 일체형 테이블, 9개 가상 컬럼 그리드)
  */
-export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
+export const buildWeeklyPlanDocxXml = (weeklyPlan?: Partial<WeeklyPlan> | null): string => {
   const startDate = weeklyPlan?.startDate || '2026-09-14';
   const [year, month, day] = startDate.split('-').map(Number);
 
   // 요일 날짜 계산
-  const getDayLabel = (offset, label) => {
+  const getDayLabel = (offset: number, label: string): string => {
     const d = new Date(year, month - 1, day + offset);
     return `${label} (${d.getMonth() + 1}/${d.getDate()})`;
   };
 
-  const scheduleItems = weeklyPlan?.scheduleItems || [];
+  const scheduleItems: ScheduleItem[] = weeklyPlan?.scheduleItems || [];
 
   // 평일/토요일 슬롯 필터
-  const getItemsForSlot = (dayOfWeek, hour) => {
+  const getItemsForSlot = (dayOfWeek: number, hour: number): ScheduleItem[] => {
     return scheduleItems.filter((item) => {
       if (Number(item.dayOfWeek) !== dayOfWeek) return false;
       const rawHour = (item.startTime || '').match(/\d{1,2}/);
@@ -138,7 +209,7 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
 
   // 일요일 슬롯 필터 (오전 10~11시, 오후 1~2시, 오후 3~6시)
   const sundayItems = scheduleItems.filter((item) => Number(item.dayOfWeek) === 7);
-  const getSundayItemsForSlot = (hour) => {
+  const getSundayItemsForSlot = (hour: number): ScheduleItem[] => {
     return sundayItems.filter((item) => {
       const rawHour = (item.startTime || '').match(/\d{1,2}/);
       if (!rawHour) return false;
@@ -151,8 +222,8 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
   };
 
   // 수업 카드 문단 생성 (docs-template.docx 정밀 폰트 및 컬러 일치)
-  const renderItemParagraphs = (item) => {
-    const pars = [];
+  const renderItemParagraphs = (item: ScheduleItem): string[] => {
+    const pars: string[] = [];
     // 1) 시간 + 학생명
     pars.push(
       createParagraph(
@@ -212,9 +283,9 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
     return pars;
   };
 
-  const renderCellItems = (items) => {
+  const renderCellItems = (items: ScheduleItem[]): string[] => {
     if (!items || items.length === 0) return [];
-    const res = [];
+    const res: string[] = [];
     items.forEach((it, idx) => {
       if (idx > 0) {
         res.push(
@@ -230,7 +301,7 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
   };
 
   // 테이블 행 배열 생성 (총 19개 행)
-  const tableRows = [];
+  const tableRows: string[] = [];
 
   // Row 1: 최상단 타이틀 행 (학원수업 / 방문수업)
   tableRows.push(
@@ -285,7 +356,7 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
   tableRows.push(createRow(r2Cells, { height: 213 }));
 
   // 시간대 행 구성 헬퍼
-  const makeTimeRow = (label, hour, height = 851) => {
+  const makeTimeRow = (label: string, hour: number, height = 851): string => {
     const cells = [
       createCell({
         paragraphs: [createParagraph([createRun({ text: label, bold: true, size: 18, color: '000000' })], { align: 'center' })],
@@ -398,7 +469,7 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
   );
 
   // Row 16~19: 하단 본문 4행
-  const parseNotesToParagraphs = (notesStr, defaultStr) => {
+  const parseNotesToParagraphs = (notesStr: string | undefined, defaultStr: string): string[] => {
     const text = (notesStr || defaultStr || '').trim();
     if (!text) return [];
     const lines = text.split('\n').map((l) => l.replace(/^[#•\-*]\s*/, '').trim()).filter(Boolean);
@@ -430,7 +501,7 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
     const isFirst = idx === 0;
     const isLast = idx === sundayRowSlots.length - 1;
 
-    const rowCells = [];
+    const rowCells: string[] = [];
 
     // 좌측 셀: Row 16은 restart, 이후는 continue (수직 병합)
     rowCells.push(
@@ -604,7 +675,7 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan) => {
 /**
  * 모바일 주간 보고서 .docx 파일 생성 및 공유 실행 (Expo FileSystem & Sharing)
  */
-export const shareWeeklyReportDocx = async (weeklyPlan) => {
+export const shareWeeklyReportDocx = async (weeklyPlan?: Partial<WeeklyPlan> | null): Promise<void> => {
   try {
     const startDate = weeklyPlan?.startDate || '2026-09-14';
     const [year, month, day] = startDate.split('-').map(Number);
@@ -625,7 +696,7 @@ export const shareWeeklyReportDocx = async (weeklyPlan) => {
     );
 
     // 2. _rels/.rels
-    zip.folder('_rels').file(
+    getZipFolder(zip, '_rels').file(
       '.rels',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -634,7 +705,8 @@ export const shareWeeklyReportDocx = async (weeklyPlan) => {
     );
 
     // 3. word/_rels/document.xml.rels
-    zip.folder('word').folder('_rels').file(
+    const wordFolder = getZipFolder(zip, 'word');
+    getZipFolder(wordFolder, '_rels').file(
       'document.xml.rels',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -643,7 +715,7 @@ export const shareWeeklyReportDocx = async (weeklyPlan) => {
     );
 
     // 4. word/styles.xml (a3 바탕글 스타일 완벽 탑재)
-    zip.folder('word').file(
+    wordFolder.file(
       'styles.xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -673,7 +745,7 @@ export const shareWeeklyReportDocx = async (weeklyPlan) => {
 
     // 5. word/document.xml
     const documentXml = buildWeeklyPlanDocxXml(weeklyPlan);
-    zip.folder('word').file('document.xml', documentXml);
+    wordFolder.file('document.xml', documentXml);
 
     // ZIP 생성 (base64)
     const base64Data = await zip.generateAsync({
@@ -707,6 +779,7 @@ export const shareWeeklyReportDocx = async (weeklyPlan) => {
     });
   } catch (error) {
     console.error('Failed to export DOCX:', error);
-    Alert.alert('문서 생성 오류', `구글 문서(.docx) 생성 중 오류가 발생했습니다.\n(${error?.message || error})`);
+    const errMsg = error instanceof Error ? error.message : String(error);
+    Alert.alert('문서 생성 오류', `구글 문서(.docx) 생성 중 오류가 발생했습니다.\n(${errMsg})`);
   }
 };
