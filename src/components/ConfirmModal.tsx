@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, type ComponentProps } from 'react';
 import {
   Modal,
   View,
@@ -11,6 +11,22 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
 import { triggerLightImpact, triggerWarning } from '../utils/haptics';
+import type { AppTheme } from '../types/theme';
+
+type FeatherIconName = ComponentProps<typeof Feather>['name'];
+
+export interface ConfirmModalProps {
+  visible: boolean;
+  title?: string;
+  message?: string;
+  confirmText?: string;
+  cancelText?: string;
+  onConfirm?: () => void;
+  onCancel?: () => void;
+  isDestructive?: boolean;
+  loading?: boolean;
+  iconName?: FeatherIconName;
+}
 
 /**
  * 앱 전반에서 일관된 UX를 제공하는 공통 확인/삭제 모달 컴포넌트
@@ -26,7 +42,7 @@ const ConfirmModal = ({
   isDestructive = false,
   loading = false,
   iconName = isDestructive ? 'alert-triangle' : 'help-circle',
-}) => {
+}: ConfirmModalProps) => {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -104,7 +120,7 @@ const ConfirmModal = ({
   );
 };
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: theme.colors.modalBackdrop,

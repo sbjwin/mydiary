@@ -1,16 +1,42 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { View, Text, Animated, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { theme as defaultTheme } from '../theme';
 import { triggerSuccess, triggerWarning } from '../utils/haptics';
+import type { AppTheme } from '../types/theme';
 
-const ToastContext = createContext({
+export type ToastType = 'success' | 'info' | 'warning' | 'error';
+
+interface ToastState {
+  message: string;
+  type: ToastType;
+}
+
+export interface ToastContextValue {
+  showToast: (message: string, type?: ToastType, duration?: number) => void;
+}
+
+export interface ToastProviderProps {
+  children: ReactNode;
+}
+
+const ToastContext = createContext<ToastContextValue>({
   showToast: () => {},
 });
 
-const TYPE_META = {
+const TYPE_META: Record<ToastType, { icon: ComponentProps<typeof Feather>['name'] }> = {
   success: { icon: 'check-circle' },
   info: { icon: 'info' },
   warning: { icon: 'alert-triangle' },
@@ -19,17 +45,14 @@ const TYPE_META = {
 
 /**
  * 비차단 하단 Snackbar / Toast 알림을 제공하는 전역 컨텍스트 프로바이더
- * @param {object} props - 컴포넌트 속성
- * @param {React.ReactNode} props.children - 하위 트리
- * @returns {React.JSX.Element} ToastProvider 요소
  */
-export function ToastProvider({ children }) {
+export function ToastProvider({ children }: ToastProviderProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
   const insets = useSafeAreaInsets();
-  const [toast, setToast] = useState(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
-  const timerRef = useRef(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -39,7 +62,8 @@ export function ToastProvider({ children }) {
     };
   }, []);
 
-  const showToast = useCallback((message, type = 'success', duration = 2600) => {
+  const showToast = useCallback(
+    (message: string, type: ToastType = 'success', duration = 2600) => {
     if (!message) return;
     if (timerRef.current) {
       clearTimeout(timerRef.current);
@@ -72,7 +96,7 @@ export function ToastProvider({ children }) {
 
   const styles = useMemo(() => createStyles(theme, insets.bottom), [theme, insets.bottom]);
 
-  const getTypeColors = (type) => {
+  const getTypeColors = (type: ToastType) => {
     switch (type) {
       case 'error':
         return { bg: theme.colors.errorLight, border: theme.colors.errorBorder, fg: theme.colors.errorDark };
@@ -117,9 +141,9 @@ export function ToastProvider({ children }) {
   );
 }
 
-export const useToast = () => useContext(ToastContext);
+export const useToast = (): ToastContextValue => useContext(ToastContext);
 
-const createStyles = (theme, bottomInset) => StyleSheet.create({
+const createStyles = (theme: AppTheme, bottomInset: number) => StyleSheet.create({
   root: {
     flex: 1,
   },

@@ -11,7 +11,14 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { theme as defaultTheme } from '../../theme';
 
-export const MORNING_HOURS = [
+export interface HourOption {
+  hour24: number;
+  label: string;
+}
+
+export type AmPm = '오전' | '오후';
+
+export const MORNING_HOURS: readonly HourOption[] = [
   { hour24: 6, label: '06시' },
   { hour24: 7, label: '07시' },
   { hour24: 8, label: '08시' },
@@ -20,7 +27,7 @@ export const MORNING_HOURS = [
   { hour24: 11, label: '11시' },
 ];
 
-export const AFTERNOON_HOURS = [
+export const AFTERNOON_HOURS: readonly HourOption[] = [
   { hour24: 12, label: '12시' },
   { hour24: 13, label: '13시 (1시)' },
   { hour24: 14, label: '14시 (2시)' },
@@ -35,9 +42,9 @@ export const AFTERNOON_HOURS = [
   { hour24: 23, label: '23시 (11시)' },
 ];
 
-export const MINUTE_OPTIONS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+export const MINUTE_OPTIONS: readonly string[] = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 
-export const QUICK_TIME_PRESETS = [
+export const QUICK_TIME_PRESETS: readonly string[] = [
   '09:00',
   '10:00',
   '10:30',
@@ -57,15 +64,16 @@ export const QUICK_TIME_PRESETS = [
   '20:00',
 ];
 
+export interface TimePickerModalProps {
+  visible: boolean;
+  time?: string;
+  title?: string;
+  onSelectTime: (newTime: string) => void;
+  onClose: () => void;
+}
+
 /**
  * 시작 시간 GUI 선택 공통 팝업 모달 컴포넌트
- * @param {object} props - 모달 컴포넌트 속성
- * @param {boolean} props.visible - 모달 표시 여부
- * @param {string} [props.time='10:00'] - 현재 선택된 시간 문자열 (HH:mm 포맷)
- * @param {string} [props.title='시작 시간 선택'] - 모달 상단 제목
- * @param {(newTime: string) => void} props.onSelectTime - 시간 선택 시 호출되는 콜백 함수
- * @param {() => void} props.onClose - 모달 닫기 콜백 함수
- * @returns {React.JSX.Element} 시간 선택 모달 요소
  */
 export default function TimePickerModal({
   visible,
@@ -73,11 +81,16 @@ export default function TimePickerModal({
   title = '시작 시간 선택',
   onSelectTime,
   onClose,
-}) {
+}: TimePickerModalProps) {
   const { theme: activeTheme } = useTheme();
   const theme = activeTheme || defaultTheme;
 
-  const parsedTime = useMemo(() => {
+  const parsedTime = useMemo((): {
+    ampm: AmPm;
+    hour24: number;
+    minute: string;
+    isEmpty: boolean;
+  } => {
     if (!time) {
       return { ampm: '오전', hour24: 10, minute: '00', isEmpty: true };
     }
@@ -101,7 +114,7 @@ export default function TimePickerModal({
    * 이미 선택된 탭을 다시 눌렀을 때 유효한 현재 시각은 그대로 유지합니다.
    * @param {'오전'|'오후'} newAmpm - 변경할 오전/오후 구분값
    */
-  const handleAmpmChange = (newAmpm) => {
+  const handleAmpmChange = (newAmpm: AmPm): void => {
     const targetHours = newAmpm === '오전' ? MORNING_HOURS : AFTERNOON_HOURS;
     const defaultHour = newAmpm === '오전' ? 10 : 14;
     let targetHour = parsedTime.hour24;
@@ -130,7 +143,7 @@ export default function TimePickerModal({
    * 시(Hour) 선택 시 현재 분(Minute)과 결합하여 HH:mm 포맷으로 반영합니다.
    * @param {number} h24 - 24시간제 기준 시(0~23)
    */
-  const handleHourChange = (h24) => {
+  const handleHourChange = (h24: number): void => {
     const m = parsedTime.minute || '00';
     onSelectTime(`${String(h24).padStart(2, '0')}:${m}`);
   };
@@ -139,7 +152,7 @@ export default function TimePickerModal({
    * 분(Minute) 선택 시 현재 시(Hour)와 결합하여 HH:mm 포맷으로 반영합니다.
    * @param {string} mStr - 두 자리 분 문자열 ('00' ~ '55')
    */
-  const handleMinuteChange = (mStr) => {
+  const handleMinuteChange = (mStr: string): void => {
     const h24 = parsedTime.hour24;
     onSelectTime(`${String(h24).padStart(2, '0')}:${mStr}`);
   };
