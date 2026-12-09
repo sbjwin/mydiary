@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-12-09: `v2.8.0` 공식 마이너 릴리즈 마일스톤 버전 동기화 및 태그 배포 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **5대 필수 파일 + Lockfile·가이드 버전 동기화 (`v2.7.1` → `v2.8.0`, 빌드 번호 `12` → `13`)**:
+    * [package.json](../package.json), [package-lock.json](../package-lock.json): `"version": "2.8.0"`
+    * [app.json](../app.json): `expo.version: "2.8.0"`, `android.versionCode: 13`, `ios.buildNumber: "13"`
+    * [build.gradle](../android/app/build.gradle): `versionCode 13`, `versionName "2.8.0"`
+    * [project.pbxproj](../ios/mydiary.xcodeproj/project.pbxproj): `CURRENT_PROJECT_VERSION = 13`, `MARKETING_VERSION = 2.8.0` (Debug/Release)
+    * [README.md](../README.md), [user-guide.md](../docs/user-guide.md): `v2.8.0` 버전 배지·다운로드 파일명·TypeScript 전면 전환 마일스톤 요약 반영 (`npm run sync-version` 동기화 검증)
+    * [HelpScreen.tsx](../src/screens/HelpScreen.tsx): `packageJson.version` 동적 연동 확인 완료
+* **검증 결과**:
+  * `npm run gate`: `typecheck` 0 errors, `eslint` 0 errors/warnings, `jest` 8 suites / 43 tests 통과, `audit-project.js` 100점 확인 후 `v2.8.0` 태그 푸시 배포 완료.
+* **미해결 과제 (Still open / Next)**:
+  * GitHub Actions(`android-release.yml`, `ios-release.yml`) `v2.8.0` 릴리즈 아티팩트 생성 확인.
+
+---
+
 ## 2026-12-09: TypeScript 전면 전환 PR 5 (`feat/ts-phase4b-final`) 완료 — 42/42 (100.0%) 달성 (by Antigravity)
 
 * **반영 내역 (What landed)**:

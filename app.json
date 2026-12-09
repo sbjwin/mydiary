@@ -3,17 +3,17 @@
     "name": "mydiary",
     "slug": "mydiary",
     "icon": "./assets/mydiary_blue.png",
-    "version": "2.7.1",
+    "version": "2.8.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sbjwin.mydiary",
-      "buildNumber": "12"
+      "buildNumber": "13"
     },
     "android": {
       "package": "com.sbjwin.mydiary",
-      "versionCode": 12
+      "versionCode": 13
     },
     "plugins": [
       "expo-font",

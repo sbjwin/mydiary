@@ -1,6 +1,6 @@
-# MyDiary (내 일상 수업 다이어리) - v2.7.1
+# MyDiary (내 일상 수업 다이어리) - v2.8.0
 
-[![Release](https://img.shields.io/badge/Release-v2.7.1-blue.svg)](https://github.com/sbjwin/mydiary/releases)
+[![Release](https://img.shields.io/badge/Release-v2.8.0-blue.svg)](https://github.com/sbjwin/mydiary/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-green.svg)](#)
 [![React Native](https://img.shields.io/badge/React%20Native-0.86.0-61dafb.svg)](https://reactnative.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -12,7 +12,7 @@
 
 ## 📱 최신 정식 버전 다운로드
 
-최신 정규 릴리즈 Android APK 및 iOS 무료 미서명 IPA(`MyDiary-v2.7.1-unsigned.ipa`)는 아래 링크의 GitHub Releases 페이지에서 다운로드하실 수 있습니다.
+최신 정규 릴리즈 Android APK 및 iOS 무료 미서명 IPA(`MyDiary-v2.8.0-unsigned.ipa`)는 아래 링크의 GitHub Releases 페이지에서 다운로드하실 수 있습니다.
 
 👉 **[GitHub Releases에서 최신 MyDiary 다운로드](https://github.com/sbjwin/mydiary/releases)**  
 📖 **[화면 캡처로 보는 쉬운 사용 가이드 (docs/user-guide.md)](./docs/user-guide.md)**
@@ -22,9 +22,13 @@
 
 ---
 
-## 🌟 v2.7.1 주요 기능 및 특징
+## 🌟 v2.8.0 주요 기능 및 특징
 
-*   **6대 기능 시각 사용 가이드 캡처 및 확대 뷰어 (신규 v2.7.1)**:
+*   **전면 TypeScript(`strict: true`) 전환 및 CI 정적 타입 품질 게이트 확립 (신규 v2.8.0)**:
+    *   전체 앱 소스·테스트 42개 파일(`src/`, `App.tsx`, `__tests__/`)을 5단계 PR을 통해 `strict: true` TypeScript로 100% 전환하고, `enum`/`namespace` 미사용 원칙으로 최종 번들 크기 증가 `+0 B`를 달성했습니다.
+    *   GitHub Actions(`quality-check`, `android-release`, `ios-release`) 및 로컬 올인원 게이트(`npm run gate`)에 `npm run typecheck`를 상시 통합해 데이터 스키마·네비게이션·HWPX 출력의 정적 안전성을 강화했습니다.
+
+*   **6대 기능 시각 사용 가이드 캡처 및 확대 뷰어 (v2.7.1)**:
     *   [도움말 > 앱 사용법] 및 [시각 사용 가이드(docs/user-guide.md)](./docs/user-guide.md)에 6대 핵심 화면 캡처와 번호 매칭 단계별 설명, 터치 전체화면 확대 뷰어 및 빠른 섹션 점프 칩을 추가했습니다.
 *   **Android · iOS (무료 미서명 IPA) 동시 CI/CD 배포 체계 구축 (신규 v2.7.1)**:
     *   버전 태그(`v*.*.*`) 푸시 시 `macos-26` 러너에서 iOS 무료 미서명 `.ipa`와 Android 서명 `.apk`를 1:1 쌍으로 자동 빌드·배포합니다.
