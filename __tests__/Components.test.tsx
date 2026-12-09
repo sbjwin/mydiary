@@ -14,10 +14,11 @@ import StudentPickerModal from '../src/components/modals/StudentPickerModal';
 import WeeklyExportModal from '../src/components/modals/WeeklyExportModal';
 import { ToastProvider, useToast } from '../src/components/ToastProvider';
 import { Text, TouchableOpacity } from 'react-native';
+import type { Student } from '../src/types';
 
 describe('공통 컴포넌트 단위 테스트', () => {
   test('Separator 컴포넌트가 오류 없이 렌더링되어야 함', () => {
-    let component;
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(<Separator />);
     });
@@ -26,7 +27,7 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('ConfirmModal 컴포넌트가 visible=false일 때 정상 렌더링되어야 함', () => {
-    let component;
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(
         <ConfirmModal
@@ -42,7 +43,7 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('ConfirmModal 컴포넌트가 destructive 모드에서 정상 렌더링되어야 함', () => {
-    let component;
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(
         <ConfirmModal
@@ -60,7 +61,7 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('ActionMenuItem 컴포넌트가 정상 렌더링되어야 함', () => {
-    let component;
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(
         <ActionMenuItem
@@ -76,8 +77,8 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('StatusBadge 컴포넌트가 각 상태(planned, done, active, paused)별로 정상 렌더링되어야 함', () => {
-    ['planned', 'done', 'active', 'paused'].forEach((status) => {
-      let component;
+    (['planned', 'done', 'active', 'paused'] as const).forEach((status) => {
+      let component!: renderer.ReactTestRenderer;
       act(() => {
         component = renderer.create(
           <StatusBadge status={status} size="sm" />
@@ -93,8 +94,8 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('FloatingActionButton 컴포넌트가 원형 및 확장형으로 정상 렌더링되어야 함', () => {
-    let circular;
-    let extended;
+    let circular!: renderer.ReactTestRenderer;
+    let extended!: renderer.ReactTestRenderer;
     act(() => {
       circular = renderer.create(
         <FloatingActionButton icon="plus" onPress={jest.fn()} />
@@ -110,8 +111,8 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('TimePickerModal 컴포넌트가 visible=false 및 true일 때 정상 렌더링되어야 함', () => {
-    let hiddenModal;
-    let visibleModal;
+    let hiddenModal!: renderer.ReactTestRenderer;
+    let visibleModal!: renderer.ReactTestRenderer;
     act(() => {
       hiddenModal = renderer.create(
         <TimePickerModal
@@ -137,9 +138,9 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('RecordPrintModal 컴포넌트가 visible=false 및 true일 때 정상 렌더링되어야 함', () => {
-    let hiddenModal;
-    let studentModal;
-    let recordsModal;
+    let hiddenModal!: renderer.ReactTestRenderer;
+    let studentModal!: renderer.ReactTestRenderer;
+    let recordsModal!: renderer.ReactTestRenderer;
     const mockStudent = { id: 's1', name: '홍길동', school_grade: '중2' };
     const mockRecords = [{ id: 'r1', class_date: '2026-04-10', student_id: 's1' }];
     act(() => {
@@ -182,10 +183,19 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('ScheduleEditModal 컴포넌트가 visible=false 및 true일 때 정상 렌더링되어야 함', () => {
-    let hiddenModal;
-    let visibleModal;
-    const mockStudents = [
-      { id: 's1', name: '홍길동', school_grade: '고1', mobile_phone: '010-1234-5678' },
+    let hiddenModal!: renderer.ReactTestRenderer;
+    let visibleModal!: renderer.ReactTestRenderer;
+    const mockStudents: Student[] = [
+      {
+        id: 's1',
+        name: '홍길동',
+        school_grade: '고1',
+        mobile_phone: '010-1234-5678',
+        status: 'active',
+        first_enrolled_date: '2026-04-01',
+        current_term_number: 1,
+        terms: [],
+      },
     ];
     act(() => {
       hiddenModal = renderer.create(
@@ -199,7 +209,7 @@ describe('공통 컴포넌트 단위 테스트', () => {
         <ScheduleEditModal
           visible={true}
           onClose={jest.fn()}
-          selectedItem={{ id: 'item1', studentName: '홍길동', dayOfWeek: 1, startTime: '14:00' }}
+          selectedItem={{ id: 'item1', studentName: '홍길동', dayOfWeek: 1, date: '2026-04-13', startTime: '14:00' }}
           students={mockStudents}
           formStudentName="홍길동"
           formDayOfWeek={1}
@@ -217,7 +227,7 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('SegmentedControl 컴포넌트가 탭 옵션과 선택 상태를 정상 렌더링해야 함', () => {
-    let component;
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(
         <SegmentedControl
@@ -236,12 +246,23 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('StudentPickerModal 컴포넌트가 visible=true일 때 학생 목록을 렌더링해야 함', () => {
-    let component;
+    let component!: renderer.ReactTestRenderer;
+    const pickerStudents: Student[] = [
+      {
+        id: 's1',
+        name: '김철수',
+        school_grade: '초6',
+        status: 'active',
+        first_enrolled_date: '2026-04-01',
+        current_term_number: 1,
+        terms: [],
+      },
+    ];
     act(() => {
       component = renderer.create(
         <StudentPickerModal
           visible={true}
-          students={[{ id: 's1', name: '김철수', school_grade: '초6' }]}
+          students={pickerStudents}
           onSelect={jest.fn()}
           onClose={jest.fn()}
         />
@@ -251,7 +272,7 @@ describe('공통 컴포넌트 단위 테스트', () => {
   });
 
   test('WeeklyExportModal 컴포넌트가 visible=true일 때 ActionMenuItem 기반 항목을 렌더링해야 함', () => {
-    let component;
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(
         <WeeklyExportModal
@@ -279,7 +300,7 @@ describe('공통 컴포넌트 단위 테스트', () => {
       );
     }
 
-    let component;
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(
         <ToastProvider>

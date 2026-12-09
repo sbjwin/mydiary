@@ -57,8 +57,9 @@ jobs:
       - name: Install JS Dependencies
         run: npm ci
 
-      - name: Run Quality Gate (ESLint & Tests)
+      - name: Run Quality Gate (Typecheck, ESLint & Tests)
         run: |
+          npm run typecheck
           npm run lint
           npm test -- --watchAll=false
 

@@ -108,7 +108,7 @@ const MIGRATION_PRS = [
       { base: '__tests__/HelpScreen.test', targetExt: '.tsx' },
       { base: '__tests__/DatabaseTerms.test', targetExt: '.ts' },
       { base: '__tests__/HwpxExportService.test', targetExt: '.ts' },
-      { base: '__tests__/Theme.test', targetExt: '.ts' },
+      { base: '__tests__/Theme.test', targetExt: '.tsx' },
       { base: '__tests__/Utils.test', targetExt: '.ts' },
       { base: '__tests__/WeeklyPlanIndependence.test', targetExt: '.ts' },
     ],

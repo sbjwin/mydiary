@@ -39,7 +39,9 @@ describe('HwpxExportService OWPML 한글 문서 생성 단위 테스트', () => 
       specialNotes: '#상담 예정',
       scheduleItems: [
         {
+          id: 'hwpx-1',
           dayOfWeek: 1, // 월요일
+          date: '2026-08-17',
           startTime: '10:00',
           studentName: '김철수',
           subject: '수학',
@@ -48,7 +50,9 @@ describe('HwpxExportService OWPML 한글 문서 생성 단위 테스트', () => 
           statusNote: '교재 3단원 완료',
         },
         {
+          id: 'hwpx-2',
           dayOfWeek: 7, // 일요일
+          date: '2026-08-23',
           startTime: '14:00',
           studentName: '이영희',
           subject: '영어',

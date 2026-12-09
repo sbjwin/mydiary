@@ -1,5 +1,6 @@
 import { Database, normalizeStudent } from '../src/database/Database';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ClassRecord, Student } from '../src/types';
 
 describe('수강생/휴회자 차수(Terms) 관리 및 정규화(Migration) 단위 테스트', () => {
   beforeEach(async () => {
@@ -42,7 +43,7 @@ describe('수강생/휴회자 차수(Terms) 관리 및 정규화(Migration) 단�
       created_at: '2025-06-15T10:30:00.000Z',
     };
 
-    const mockRecords = [];
+    const mockRecords: Array<Partial<ClassRecord>> = [];
     const normalized = normalizeStudent(newStudentWithoutRecords, mockRecords);
 
     expect(normalized.status).toBe('active');
@@ -52,7 +53,7 @@ describe('수강생/휴회자 차수(Terms) 관리 및 정규화(Migration) 단�
   });
 
   test('3. 이미 terms(수강 차수)가 존재하는 데이터는 값을 왜곡하지 않고 그대로 유지해야 한다.', () => {
-    const modernStudent = {
+    const modernStudent: Partial<Student> = {
       id: 'student-103',
       name: '강감찬',
       status: 'paused',
@@ -86,13 +87,13 @@ describe('수강생/휴회자 차수(Terms) 관리 및 정규화(Migration) 단�
 
   test('4. 시간표(getDailyScheduleAndRecords)에는 휴회생의 계획 일정이 배제되고 재원생만 표기되어야 한다.', async () => {
     const targetDate = '2026-08-17'; // 월요일
-    const activeStudent = {
+    const activeStudent: Partial<Student> = {
       id: 'stud-active-1',
       name: '재원생학생',
       status: 'active',
       default_schedules: [{ dayOfWeek: 1, startTime: '10:00', subject: '수학' }],
     };
-    const pausedStudent = {
+    const pausedStudent: Partial<Student> = {
       id: 'stud-paused-2',
       name: '휴회생학생',
       status: 'paused',

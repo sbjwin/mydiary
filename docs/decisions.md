@@ -1,7 +1,7 @@
 # ⚖️ MyDiary 주요 기술 의사결정 기록 (Architecture Decision Records - ADR)
 
 > **문서 목적**: MyDiary 프로젝트에서 내린 아키텍처 및 기술 스택 선정 이유, 대안 검토 결과 및 제약 조건을 기록한 단일 진실 공급원입니다. AI 에이전트가 기존 설계를 임의로 변경하지 않도록 방지합니다.  
-> **최종 갱신일**: 2026-12-06  
+> **최종 갱신일**: 2026-12-09  
 > **총괄 관리자**: 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)
 
 ---
@@ -9,7 +9,7 @@
 ## ADR-001: 순수 JavaScript(React Native JSX) 유지 및 전면 TypeScript 전환 보류
 
 * **일자**: 2026-09-15
-* **상태**: `Accepted (결정됨)`
+* **상태**: `Superseded by ADR-006 (대체됨)`
 * **맥락**: 최근 모바일 생태계에서 TypeScript 사용이 일반적이나, MyDiary는 고도로 안정화된 단일 개발자 프로젝트입니다.
 * **결정**:
   * 프로젝트 전면을 `.ts`/`.tsx`로 전환하지 않고 순수 JavaScript(JSX)를 유지합니다.
@@ -63,3 +63,16 @@
   * **무료 미서명 `.ipa` 패키징 표준**: `ios/Podfile` `post_install`에서 `com.apple.product-type.bundle` 리소스 번들 타겟의 `CODE_SIGNING_ALLOWED`를 `'NO'`로 설정하고, `xcodebuild archive` (`CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`) 산출물을 `Payload/mydiary.app` 구조의 `-unsigned.ipa`로 패키징해 GitHub Releases 및 Workflow Artifact로 배포합니다.
   * **`cwd` 종속 `react-native.config.js` 패키지 금지**: `ios/` 디렉터리 안에서 실행되는 CocoaPods 자동 링크(`expo-modules-autolinking`)가 실패하지 않도록 현재 작업 디렉터리(`.`) 기준 `node_modules`를 가정하는 패키지(`@bam.tech/react-native-make` 등)를 도입하지 않습니다.
 * **이유**: 유료 Apple 개발자 인증서나 수동 Mac 로컬 빌드 없이도 `main`/태그 푸시만으로 iOS 네이티브 빌드 검증 및 Sideloadly/AltStore/SideStore 설치용 `.ipa`를 무중단 자동 생성하고 회귀 오류를 영구 차단하기 위함입니다.
+
+---
+
+## ADR-006: 전면 TypeScript(`strict: true`) 전환 완료 및 제로 번들 오버헤드 원칙
+
+* **일자**: 2026-12-09
+* **상태**: `Accepted (결정됨)`
+* **맥락**: React Native 0.86 / Expo 57 환경에서 AsyncStorage 스키마(`Student`, `ClassRecord`, `WeeklyPlan`), 네비게이션 파라미터 및 HWPX/DOCX 문서 생성 계약을 정적으로 보장하면서도 최종 APK/IPA 번들 용량 증가를 피할 필요가 있었습니다.
+* **결정**:
+  * 앱 런타임 및 테스트 42개 파일(`src/`, `App.tsx`, `__tests__/`)을 5개 단기 PR(`feat/ts-phase0-1-foundation` → `feat/ts-phase4b-final`)을 통해 `strict: true` TypeScript(`.ts`/`.tsx`)로 전면 전환합니다 (`tsconfig.json` `strict: true`, `incremental: true`).
+  * `enum` 및 `namespace` 선언을 전면 금지하고 `type`, `interface`, `as const`만 사용하여 컴파일 시 타입이 100% 소거(Erased)되도록 강제하며, 최종 번들 크기 증가 `+0 B`를 유지합니다.
+  * 엔트리포인트(`index.js`), 테스트 설정(`jest.setup.js`), 빌드/하네스 스크립트(`scripts/*.js`), 루트 설정 파일(`babel.config.js`, `eslint.config.js`, `metro.config.js` 등)은 JavaScript로 유지합니다.
+* **이유**: 런타임 코드나 번들 크기 오버헤드 없이 컴파일 타임 정적 안전성(`npm run typecheck`)과 다중 에이전트 협업 일관성을 확보하기 위함입니다.

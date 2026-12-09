@@ -6,8 +6,8 @@ import { ThemeProvider } from '../src/context/ThemeContext';
 import HelpScreen from '../src/screens/HelpScreen';
 
 describe('HelpScreen 시각 사용 가이드 테스트', () => {
-  const renderHelpScreen = () => {
-    let component;
+  const renderHelpScreen = (): renderer.ReactTestRenderer => {
+    let component!: renderer.ReactTestRenderer;
     act(() => {
       component = renderer.create(
         <SafeAreaProvider>
@@ -40,7 +40,7 @@ describe('HelpScreen 시각 사용 가이드 테스트', () => {
     expect(previewButton).toBeDefined();
 
     act(() => {
-      previewButton.props.onPress();
+      previewButton!.props.onPress();
     });
 
     const zoomModal = component.root.findByType(Modal);
@@ -52,7 +52,7 @@ describe('HelpScreen 시각 사용 가이드 테스트', () => {
     expect(closeBtn).toBeDefined();
 
     act(() => {
-      closeBtn.props.onPress();
+      closeBtn!.props.onPress();
     });
 
     expect(component.root.findByType(Modal).props.visible).toBe(false);

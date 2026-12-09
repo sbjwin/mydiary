@@ -3,9 +3,10 @@ import renderer from 'react-test-renderer';
 import { Text } from 'react-native';
 import { THEME_PRESETS, getTheme } from '../src/theme';
 import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
+import type { AppThemeColors } from '../src/types';
 
 describe('테마 프리셋 및 다크 모드 토큰 테스트', () => {
-  const REQUIRED_KEYS = [
+  const REQUIRED_KEYS: ReadonlyArray<keyof AppThemeColors> = [
     'primary',
     'onPrimary',
     'secondaryContainer',
@@ -49,7 +50,7 @@ describe('테마 프리셋 및 다크 모드 토큰 테스트', () => {
       );
     }
 
-    let tree;
+    let tree!: renderer.ReactTestRenderer;
     await act(async () => {
       tree = renderer.create(
         <ThemeProvider>

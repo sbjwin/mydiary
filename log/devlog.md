@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-12-09: TypeScript 전면 전환 PR 5 (`feat/ts-phase4b-final`) 완료 — 42/42 (100.0%) 달성 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **하네스·도메인 타입·DB 시그니처 보강**:
+    * [ts-migration-harness.js](../scripts/ts-migration-harness.js): `__tests__/Theme.test` 대상 확장자를 `.tsx`로 보정
+    * [models.ts](../src/types/models.ts): `DefaultSchedule.id`, `ClassRecord.studentName`, `CallItem.name`/`content` 및 `Student` nullable 프로필 필드(`| null`) 반영
+    * [Database.ts](../src/database/Database.ts): `normalizeStudent`의 부분 `ClassRecord` 배열 허용 및 `saveWeeklyPlan`의 `Partial<WeeklyPlan>` 입력 보정
+  * **Phase 4b (대형 화면 2개 `git mv` 전환 및 엄격 타입 적용)**:
+    * [StudentDetailScreen.tsx](../src/screens/StudentDetailScreen.tsx), [WeeklyPlanScreen.tsx](../src/screens/WeeklyPlanScreen.tsx)
+  * **Phase 5 (Jest 테스트 7개 `git mv` 전환 및 엄격 타입 적용)**:
+    * [Components.test.tsx](../__tests__/Components.test.tsx), [HelpScreen.test.tsx](../__tests__/HelpScreen.test.tsx), [Theme.test.tsx](../__tests__/Theme.test.tsx), [DatabaseTerms.test.ts](../__tests__/DatabaseTerms.test.ts), [HwpxExportService.test.ts](../__tests__/HwpxExportService.test.ts), [Utils.test.ts](../__tests__/Utils.test.ts), [WeeklyPlanIndependence.test.ts](../__tests__/WeeklyPlanIndependence.test.ts)
+  * **Phase 6 (CI 워크플로우·ADR·문서 최종 동기화)**:
+    * [.github/workflows/quality-check.yml](../.github/workflows/quality-check.yml), [android-release.yml](../.github/workflows/android-release.yml), [ios-release.yml](../.github/workflows/ios-release.yml)에 `npm run typecheck` 단계 추가
+    * [decisions.md](../docs/decisions.md) (`ADR-001` 대체 및 `ADR-006` 추가), [coding-standards.md](../docs/coding-standards.md), [AGENTS.md](../AGENTS.md), [release-playbook.md](../docs/release-playbook.md) TypeScript(`strict: true`) 기준으로 동기화
+* **검증 결과**:
+  * `npm run ts:check -- pr5 --strict-files`: 통과 (중복 0건, 금지 문법 `enum`/`namespace` 0건, `tsc --noEmit` 0 errors)
+  * `npm run ts:check -- all --strict-files`: 통과 (전체 42개 파일 0 errors)
+  * `npm run ts:status`: **전체 진척도 `42 / 42 파일 (100.0%)` 완료**
+  * `npm run gate`: 통과 (`typecheck` 0 errors + ESLint 0 errors / 0 warnings + Jest 8스위트/43테스트 통과 + 감사 100점)
+* **미해결 과제 (Still open / Next)**:
+  * PR 5(`feat/ts-phase4b-final` -> `main`) 커밋/푸시 및 PR 머지 대기 (TypeScript 단계적 전환 로드맵 5/5 완료).
+
+---
+
 ## 2026-12-09: TypeScript 단계적 전환 PR 4 (`feat/ts-phase4a-screens`) 완료 (by Antigravity)
 
 * **반영 내역 (What landed)**:
