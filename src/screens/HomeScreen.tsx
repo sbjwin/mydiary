@@ -22,6 +22,15 @@ import {
 import StatusBadge from '../components/StatusBadge';
 import StudentPickerModal from '../components/modals/StudentPickerModal';
 import WeeklyExportModal from '../components/modals/WeeklyExportModal';
+import type { DailyScheduleEntry, Student, WeeklyPlan } from '../types/models';
+import type { AppNavigationProp } from '../types/navigation';
+import type { AppTheme } from '../types/theme';
+
+interface BackupNudgeState {
+  show: boolean;
+  isNever: boolean;
+  days: number;
+}
 
 export default function HomeScreen() {
   const { theme } = useTheme();
@@ -30,23 +39,23 @@ export default function HomeScreen() {
   const scrollContentStyle = useMemo(
     () => [
       styles.scrollContent,
-      isTablet && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+      isTablet && { maxWidth: contentMaxWidth, width: '100%' as const, alignSelf: 'center' as const },
     ],
     [styles.scrollContent, isTablet, contentMaxWidth]
   );
-  const navigation = useNavigation();
+  const navigation = useNavigation<AppNavigationProp>();
   const isFocused = useIsFocused();
 
   const [loading, setLoading] = useState(true);
-  const [dailyItems, setDailyItems] = useState([]);
-  const [activeStudents, setActiveStudents] = useState([]);
+  const [dailyItems, setDailyItems] = useState<DailyScheduleEntry[]>([]);
+  const [activeStudents, setActiveStudents] = useState<Student[]>([]);
   const [activeStudentCount, setActiveStudentCount] = useState(0);
   const [pausedStudentCount, setPausedStudentCount] = useState(0);
-  const [backupNudge, setBackupNudge] = useState(null);
+  const [backupNudge, setBackupNudge] = useState<BackupNudgeState | null>(null);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [studentPickerVisible, setStudentPickerVisible] = useState(false);
   const [exportModalVisible, setExportModalVisible] = useState(false);
-  const [activeWeeklyPlan, setActiveWeeklyPlan] = useState(null);
+  const [activeWeeklyPlan, setActiveWeeklyPlan] = useState<WeeklyPlan | null>(null);
 
   const currentMonday = useMemo(() => getMondayOfWeek(new Date()), []);
   const weekTitleInfo = useMemo(() => {
@@ -70,9 +79,9 @@ export default function HomeScreen() {
 
       let active = 0;
       let paused = 0;
-      const activeList = [];
-      const pausedIds = new Set();
-      const pausedNames = new Set();
+      const activeList: Student[] = [];
+      const pausedIds = new Set<string>();
+      const pausedNames = new Set<string>();
       (students || []).forEach((s) => {
         if (s.status === 'paused') {
           paused++;
@@ -343,7 +352,7 @@ export default function HomeScreen() {
             <View style={isTablet ? styles.scheduleGridTablet : null}>
               {dailyItems.map((item, index) => {
                 const isDone = item.status === 'completed' || item.status === 'completed_extra';
-                const recordObj = item.record || item;
+                const rec = item.record;
 
                 return (
                   <TouchableOpacity
@@ -357,15 +366,15 @@ export default function HomeScreen() {
                     onPress={() => {
                       if (isDone) {
                         navigation.navigate('ClassRecord', {
-                          studentId: item.studentId || recordObj.student_id,
-                          recordId: recordObj.id,
+                          studentId: item.studentId || rec?.student_id || undefined,
+                          recordId: rec?.id || item.id,
                         });
                       } else {
                         navigation.navigate('ClassRecord', {
-                          studentId: item.studentId,
+                          studentId: item.studentId || undefined,
                           initialDate: getTodayFormatted(),
-                          initialTime: item.classTime,
-                          initialCourse: item.course,
+                          initialTime: item.classTime || undefined,
+                          initialCourse: item.course || undefined,
                         });
                       }
                     }}
@@ -418,7 +427,7 @@ export default function HomeScreen() {
                       <View style={styles.recordPreviewBox}>
                         <Feather name="file-text" size={12} color={theme.colors.successText} style={styles.previewIcon} />
                         <Text style={styles.recordPreviewText} numberOfLines={1}>
-                          {recordObj.content || '기록된 수업 일지 내용이 있습니다.'}
+                          {rec?.content || '기록된 수업 일지 내용이 있습니다.'}
                         </Text>
                       </View>
                     ) : item.statusNote ? (
@@ -514,7 +523,7 @@ export default function HomeScreen() {
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,

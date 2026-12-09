@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-12-09: TypeScript 단계적 전환 PR 4 (`feat/ts-phase4a-screens`) 완료 (by Antigravity)
+
+* **반영 내역 (What landed)**:
+  * **네비게이션·도메인 타입 보강**:
+    * [navigation.ts](../src/types/navigation.ts): `AppNavigationProp` 복합 네비게이션 타입 추가
+    * [models.ts](../src/types/models.ts): `ClassRecord`·`DailyScheduleEntry`의 `null` 허용 필드(`class_time`, `course`, `content`) 반영
+  * **Phase 4a (소·중형 6개 화면 + `App.tsx` `git mv` 전환 및 엄격 타입 적용)**:
+    * [HelpScreen.tsx](../src/screens/HelpScreen.tsx), [StudentListScreen.tsx](../src/screens/StudentListScreen.tsx), [SettingsScreen.tsx](../src/screens/SettingsScreen.tsx), [CalendarScreen.tsx](../src/screens/CalendarScreen.tsx), [ClassRecordScreen.tsx](../src/screens/ClassRecordScreen.tsx), [HomeScreen.tsx](../src/screens/HomeScreen.tsx), [App.tsx](../App.tsx)
+* **검증 결과**:
+  * `npm run ts:check -- pr4 --strict-files`: 통과 (중복 0건, 금지 문법 0건, `tsc --noEmit` 0 errors)
+  * `npm run ts:status`: PR 4 완료 (`33 / 42 파일`, 78.6%)
+  * `npm run gate`: 통과 (`typecheck` 0 errors + ESLint 0건 + Jest 8스위트/43테스트 통과 + 감사 100점)
+* **미해결 과제 (Still open / Next)**:
+  * PR 4 머지 후 마지막 **PR 5 (`feat/ts-phase4b-final`)** 진행 (`StudentDetailScreen`, `WeeklyPlanScreen` + 테스트 7개 + CI·문서).
+
+---
+
 ## 2026-12-09: TypeScript 단계적 전환 PR 3 (`feat/ts-phase3-components`) 완료 (by Antigravity)
 
 * **반영 내역 (What landed)**:

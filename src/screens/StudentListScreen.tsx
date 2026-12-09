@@ -8,7 +8,8 @@ import {
   TextInput,
   ActivityIndicator,
   Modal,
-  Alert
+  Alert,
+  type ListRenderItemInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
@@ -25,34 +26,39 @@ import { useToast } from '../components/ToastProvider';
 import { getTodayFormatted } from '../utils/dateUtils';
 import useResponsiveLayout from '../hooks/useResponsiveLayout';
 import StudentStatusModal from '../components/modals/StudentStatusModal';
-import RecordPrintModal from '../components/modals/RecordPrintModal';
+import RecordPrintModal, { type RecordPrintType } from '../components/modals/RecordPrintModal';
 import Separator from '../components/Separator';
 import ActionMenuItem from '../components/ActionMenuItem';
 import FloatingActionButton from '../components/FloatingActionButton';
 import StatusBadge from '../components/StatusBadge';
 import SegmentedControl from '../components/SegmentedControl';
+import type { ClassRecord, Student } from '../types/models';
+import type { AppNavigationProp } from '../types/navigation';
+import type { AppTheme } from '../types/theme';
+
+type StatusFilter = 'active' | 'paused' | 'all';
 
 export default function StudentListScreen() {
   const { theme } = useTheme();
   const { showToast } = useToast();
   const { isTablet, numColumns } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const navigation = useNavigation();
+  const navigation = useNavigation<AppNavigationProp>();
   const isFocused = useIsFocused();
 
-  const [students, setStudents] = useState([]);
-  const [filteredStudents, setFilteredStudents] = useState([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
   // 수강 상태 필터: 'active'(재원생) | 'paused'(휴회생) | 'all'(전체)
-  const [statusFilter, setStatusFilter] = useState('active');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
 
   // 모달 제어용 상태
-  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [actionModalVisible, setActionModalVisible] = useState(false);
   const [printOptionModalVisible, setPrintOptionModalVisible] = useState(false);
-  const [printType, setPrintType] = useState('student'); // 'student' 또는 'records'
+  const [printType, setPrintType] = useState<RecordPrintType>('student'); // 'student' 또는 'records'
 
   // 휴회 처리 모달 상태
   const [pauseModalVisible, setPauseModalVisible] = useState(false);
@@ -79,10 +85,10 @@ export default function StudentListScreen() {
   }, [students]);
 
   // 수업일지 출력 모달용 기록 목록
-  const [selectedStudentRecords, setSelectedStudentRecords] = useState([]);
+  const [selectedStudentRecords, setSelectedStudentRecords] = useState<ClassRecord[]>([]);
 
   // 학생 클릭 처리: 선택 모달 노출
-  const handleStudentPress = (student) => {
+  const handleStudentPress = (student: Student) => {
     setSelectedStudent(student);
     setActionModalVisible(true);
   };
@@ -211,16 +217,16 @@ export default function StudentListScreen() {
       const qDigits = q.replace(/-/g, '');
       const filtered = baseList.filter((s) => {
         const nameMatch = s.name.toLowerCase().includes(q);
-        const schoolMatch = s.school_grade && s.school_grade.toLowerCase().includes(q);
-        const mobileMatch = s.mobile_phone && s.mobile_phone.replace(/-/g, '').includes(qDigits);
-        const phoneMatch = s.phone_number && s.phone_number.replace(/-/g, '').includes(qDigits);
+        const schoolMatch = Boolean(s.school_grade && s.school_grade.toLowerCase().includes(q));
+        const mobileMatch = Boolean(s.mobile_phone && s.mobile_phone.replace(/-/g, '').includes(qDigits));
+        const phoneMatch = Boolean(s.phone_number && s.phone_number.replace(/-/g, '').includes(qDigits));
         return nameMatch || schoolMatch || mobileMatch || phoneMatch;
       });
       setFilteredStudents(filtered);
     }
   }, [searchQuery, students, statusFilter]);
 
-  const renderStudentItem = ({ item }) => {
+  const renderStudentItem = ({ item }: ListRenderItemInfo<Student>) => {
     const isPaused = item.status === 'paused';
     const terms = Array.isArray(item.terms) && item.terms.length > 0 ? item.terms : [];
     const currentTerm = terms.length > 0 ? terms[terms.length - 1] : null;
@@ -496,7 +502,7 @@ export default function StudentListScreen() {
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surfaceVariant,

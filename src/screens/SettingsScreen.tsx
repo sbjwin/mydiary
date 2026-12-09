@@ -9,24 +9,41 @@ import {
   Image
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { StackScreenProps } from '@react-navigation/stack';
 import { Database } from '../database/Database';
-import { GoogleDriveService } from '../services/GoogleDriveService';
+import { GoogleDriveService, type GoogleDriveUser } from '../services/GoogleDriveService';
 import { theme as defaultTheme } from '../theme';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/ToastProvider';
 import { triggerSelection } from '../utils/haptics';
 import SegmentedControl from '../components/SegmentedControl';
 import ConfirmModal from '../components/ConfirmModal';
+import type { MainTabParamList, RootStackParamList } from '../types/navigation';
+import type { AppTheme } from '../types/theme';
 
-export default function SettingsScreen({ navigation }) {
+type SettingsScreenProps = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Settings'>,
+  StackScreenProps<RootStackParamList>
+>;
+
+type SettingsTab = 'backup' | 'theme';
+
+interface ConfirmState {
+  visible: boolean;
+  action: 'restore' | 'signout' | null;
+}
+
+export default function SettingsScreen({ navigation }: SettingsScreenProps) {
   const { theme: activeTheme, currentThemeId, setThemeId, colorMode, setColorMode, presets } = useTheme();
   const { showToast } = useToast();
   const currentTheme = activeTheme || defaultTheme;
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme]);
-  const [activeTab, setActiveTab] = useState('backup'); // 'backup' | 'theme'
+  const [activeTab, setActiveTab] = useState<SettingsTab>('backup'); // 'backup' | 'theme'
   const [loading, setLoading] = useState(false);
-  const [userInfo, setUserInfo] = useState(null);
-  const [confirmState, setConfirmState] = useState({ visible: false, action: null });
+  const [userInfo, setUserInfo] = useState<GoogleDriveUser | null>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmState>({ visible: false, action: null });
 
   useEffect(() => {
     // 구글 로그인 초기화 및 현재 로그인 상태 확인
@@ -385,7 +402,7 @@ export default function SettingsScreen({ navigation }) {
   );
 }
 
-const createStyles = (theme) => StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   segmentContainer: {
     marginBottom: 18,
   },

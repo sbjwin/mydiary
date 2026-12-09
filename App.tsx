@@ -1,8 +1,8 @@
 import 'react-native-gesture-handler';
-import React, { useMemo } from 'react';
+import React, { useMemo, type ComponentProps } from 'react';
 import { StatusBar, TouchableOpacity, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createStackNavigator, type StackScreenProps } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -17,17 +17,15 @@ import HomeScreen from './src/screens/HomeScreen';
 import HelpScreen from './src/screens/HelpScreen';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { ToastProvider } from './src/components/ToastProvider';
+import type { MainTabParamList, RootStackParamList } from './src/types/navigation';
 
-const Stack = createStackNavigator();
-const Tab = createBottomTabNavigator();
+const Stack = createStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
 
 /**
  * 하단 5대 메인 탭 네비게이터 (홈, 주간시간표, 달력일지, 학생, 설정)
- * @param {object} props - 컴포넌트 속성
- * @param {object} props.navigation - React Navigation 네비게이션 객체
- * @returns {React.JSX.Element} 메인 하단 탭 네비게이터 요소
  */
-function MainTabs({ navigation }) {
+function MainTabs({ navigation }: StackScreenProps<RootStackParamList, 'MainTabs'>) {
   const { theme } = useTheme();
 
   return (
@@ -35,7 +33,7 @@ function MainTabs({ navigation }) {
       screenOptions={({ route }) => ({
         // eslint-disable-next-line react/no-unstable-nested-components
         tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
+          let iconName: ComponentProps<typeof MaterialCommunityIcons>['name'] = 'home-outline';
 
           if (route.name === 'Home') {
             iconName = focused ? 'home' : 'home-outline';
